@@ -86,6 +86,60 @@ Pronto. Entre ou crie uma conta em cada painel e, em "Treinadores", salve o logi
 
 Cada painel é um `<webview>` do Electron com partição própria (`persist:conta1` até `conta4`), e é isso que mantém as contas isoladas e logadas entre aberturas. O que o jogo não oferece, o app injeta em cada painel: o Eco troca o `requestAnimationFrame` por uma versão mais lenta, o login preenche pelo setter nativo do input, e o menu e o chat somem via CSS com um `MutationObserver`. Está tudo em `main.js`, `preload.js` e `index.html`, sem nada escondido.
 
+## ✨ Modificações desta versão
+
+### Novas funcionalidades
+
+- **Atalhos Cerulean**
+  - Não duplica mais o atalho ao desligar e ligar.
+  - O menu só fica invisível (não é destruído).
+
+- **Incubadora móvel**
+  - Nova opção em **Opções → Tela → Incubadora móvel**.
+  - Mostra/esconde o card dos ovos no jogo.
+
+- **Atalho Breed**
+  - Novo atalho que abre o Breeding.
+  - Lista atual de atalhos: Curar · Depot · Market · Mark · Pescar · Breed · Cidade
+
+- **Agrupador de itens**
+  - Caixa 32×32 arrastável no mapa.
+  - Clique para abrir/fechar a lista de itens.
+  - Mostra `!` vermelho quando algum item monitorado tem quantidade > 0.
+  - Item minimizado mostra ícone + quantidade.
+  - Clique no item para expandir nome + quantidade.
+  - Só monitora o inventário (não mexe nele).
+
+  **Como usar:**
+  - Opções → Tela → Agrupador de itens → ligado
+  - Config. agrupador → adicione os itens desejados
+  - Entre no jogo (`/play`) → a caixa aparece no mapa
+
+- **Opções do Agrupador**
+  - **Individual**: cada conta tem sua própria lista de itens (ou lista compartilhada).
+  - **Mostrar todos**: mostra todos os itens ou só os que têm quantidade > 0.
+  - **Direção da lista**: Baixo / Cima / Esquerda / Direita (por conta).
+  - **Add raros**: adiciona de uma vez pedras e itens de evolução raros.
+  - Nome do item abre para o lado correto (evita sair da tela).
+
+- **Tamanho dos cards**
+  - Nova opção **Tamanho cards** (P / M / G / GG).
+  - Também tem modo editor visual: arraste o canto do card para redimensionar.
+  - Cada card (Incubadora, Agrupador e Cerulean) guarda seu próprio tamanho.
+  - Opção de resetar o tamanho dos cards.
+
+- **Alerta de Invasão Rocket**
+  - Nova opção em **Opções → Avisos → Alerta Invasão Rocket**.
+  - Toca sirene nas horas pares (00:00, 02:00, 04:00...).
+  - Também envia notificação no Windows.
+  - Desligado por padrão.
+
+### Correções
+
+- Clique nos itens do agrupador não fecha mais a lista inteira.
+- Tamanho dos cards não volta mais automaticamente para o padrão.
+- Várias melhorias de usabilidade e estabilidade dos cards flutuantes.
+
 ## Licença
 
 MIT. Projeto independente, sem ligação com o Poke Idle World.
