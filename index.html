@@ -7,6 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://poke.idleworld.online https://raw.githubusercontent.com; font-src 'self' data:; connect-src https://api.github.com/repos/soufoka/PokeGrid/releases/latest; frame-src https://poke.idleworld.online; child-src https://poke.idleworld.online; base-uri 'none'; form-action 'none'">
 <title>PokeGrid</title>
 <script src="src/domain/iv-math.js"></script>
+<script src="src/domain/shiny-tiers.js"></script>
+<script src="src/domain/breed-math.js"></script>
 <script src="src/domain/pokemon-icons.js"></script>
 <style>
   /* Cores do app (redesign B): cada uma com um significado so. Neutros; marca e botao principal (vermelho so pra marca,
@@ -463,11 +465,15 @@
   #ivCard .iv-spw0 > .ico { width: 62%; height: 62%; margin: 0; stroke-width: 1.2; }
   #ivCard .iv-palco > .iv-spw0 { color: var(--mut); animation: none; }
   /* abas com ícone e a busca */
-  #ivCard .iv-abas { display: flex; align-items: flex-end; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--bd); }
-  #ivCard .iv-aba { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 0; padding: 8px 8px 10px; font: inherit; font-size: 11.5px; font-weight: 600;
+  #ivCard .iv-abas { display: flex; align-items: flex-end; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--bd); overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; scrollbar-width: thin; }
+  .iv-abas::-webkit-scrollbar { height: 6px; }
+  .iv-abas::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 4px; }
+  #ivCard .iv-aba { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: max-content; padding: 7px 10px 9px; font: inherit; font-size: 11.5px; font-weight: 600;
     border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--mut); cursor: pointer; white-space: nowrap; position: relative; }
   #ivCard .iv-aba:hover { color: var(--tx); background: var(--sf2); }
-  #ivCard .iv-aba.on { color: var(--tx); background: var(--sf2); }
+  #ivCard .iv-chip { padding: 3px 8px; font-size: 11px; border-radius: 999px; background: var(--bd); border: 1px solid var(--bd2); color: var(--tx2); cursor: pointer; }
+  .iv-chip.on { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+  .iv-aba.on { color: var(--tx); background: var(--sf2); }
   #ivCard .iv-aba.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--tx); }
   #ivCard .iv-aba .ico { width: 14px; height: 14px; }
   #ivCard .iv-aba .iv-n { margin-left: 5px; min-width: 17px; padding: 0 5px; border-radius: 999px; background: var(--bd2); color: var(--tx); font-size: 11px; line-height: 17px; font-variant-numeric: tabular-nums; }
@@ -851,7 +857,8 @@
           <button id="ovoAt" role="switch" aria-checked="false" title="Mostra o card flutuante da incubadora dentro de cada painel">Incubadora móvel</button>
           <button id="agrupAt" role="switch" aria-checked="false" title="Caixa flutuante no mapa com itens que você escolheu para acompanhar">Agrupador de itens</button>
           <button id="agrupCfg" title="Escolher quais itens o agrupador acompanha">Config. agrupador</button>
-          <button id="floatEdit" role="switch" aria-checked="false" title="Modo editor: clique e arraste o canto de cada card (incubadora, agrupador, Cerulean) para redimensionar. O tamanho de cada um é salvo">Editar tamanho dos cards</button>
+          <button id="moneyAt" role="switch" aria-checked="false" title="Mostra ouro e diamantes da conta em um card flutuante no jogo">Ouro e diamantes</button>
+          <button id="floatEdit" role="switch" aria-checked="false" title="Modo editor: clique e arraste o canto de cada card (incubadora, agrupador, Cerulean, ouro) para redimensionar. O tamanho de cada um é salvo">Editar tamanho dos cards</button>
           <button id="floatReset" title="Volta incubadora, agrupador e Cerulean ao tamanho padrão">Resetar tamanho cards</button>
           <div class="mg" data-t="mgSystem">Sistema</div>
           <button id="eco" role="switch" aria-checked="false">Modo Eco</button>
@@ -1049,14 +1056,14 @@ const HOME_URL  = 'https://poke.idleworld.online/?ref=CJNKGPB'; // link do refer
     pt: {
       loginAll:'Logar equipe', accounts:'Treinadores', reloadAll:'Atualizar tudo', layout:'Grade', layoutCol:'Uma coluna', prop:'Proporção original', autoStart:'Abrir com o Windows', asTitle:'Cria um atalho do PokeGrid na pasta Inicializar do Windows, o mesmo lugar onde você colocaria um atalho à mão. Não mexe no registro e você pode remover pelo Win+R > shell:startup.', propTitle:'Mantém a proporção original do jogo, sem esticar a imagem. Sobra fundo escuro quando o painel não bate com a proporção; desligado, a imagem preenche tudo mas distorce.', layoutRow:'Uma linha', layoutTitle:'Como os painéis se organizam. Clique pra alternar: grade, uma coluna (empilhado) ou uma linha (lado a lado).',
       muted:'Silenciar jogos', eco:'Modo Eco', awake:'Manter o PC acordado', jogoLeve:'Modo Leve do jogo', jogoLeveTitle:'Liga o Modo Leve do próprio jogo em todas as contas: meia resolução, cenário sem animação e 30 FPS, muito mais leve em PCs fracos. Vale a partir da próxima vez que cada painel carregar', jogoLeveOn:'O Modo Leve do jogo vale a partir da próxima vez que cada painel carregar: no Atualizar tudo (as contas voltam pra cidade) ou quando o app abrir de novo.', jogoLeveOff:'O jogo sai do Modo Leve na próxima vez que cada painel carregar.',
-      chatHidden:'Esconder chat', cityAt:'Atalhos Cerulean', cityAtTitle:'Card flutuante: depósito, curar, pescar, market, Mark e breed', ovoAt:'Incubadora móvel', ovoAtTitle:'Card flutuante dos ovos da incubadora dentro do jogo', agrupAt:'Agrupador de itens', agrupAtTitle:'Caixa no mapa com itens escolhidos (só monitora quantidade)', agrupCfg:'Config. agrupador', floatEdit:'Editar tamanho dos cards', floatReset:'Resetar tamanho cards',
+      chatHidden:'Esconder chat', cityAt:'Atalhos Cerulean', cityAtTitle:'Card flutuante: depósito, curar, pescar, market, Mark e breed', ovoAt:'Incubadora móvel', ovoAtTitle:'Card flutuante dos ovos da incubadora dentro do jogo', agrupAt:'Agrupador de itens', agrupAtTitle:'Caixa no mapa com itens escolhidos (só monitora quantidade)', agrupCfg:'Config. agrupador', moneyAt:'Ouro e diamantes', moneyAtTitle:'Card flutuante com ouro e diamantes da conta no mapa', floatEdit:'Editar tamanho dos cards', floatReset:'Resetar tamanho cards',
       optionsBtn:'Opções', mgTools:'Ferramentas', mgScreen:'Tela', mgSystem:'Sistema', mgAlerts:'Avisos e recuperação', mgHelp:'Ajuda e dados', howWorks:'Como funciona', errlog:'Erros', errlogTitle:'Abre o relatório de erros. Se o app travar ou fechar sozinho, envie esse arquivo pro suporte.',
       
       dtBtn:'Ditto', dtBtnTitle:'Onde caçar com o Ditto (comum ou shiny) e em que pokémon virar, no seu nível (tecla D)', dtTitle:'Ditto: onde caçar e o que virar',
       dtHint:'Escolha shiny ou comum, o nível do Ditto e o nível da conta (só entram hunts que ela alcança). Cada hunt mostra a melhor transformação pra ela. Regras do jogo: IV e qualidade do Ditto são fixos; Shiny Ditto tem -20% de Ataque e Sp. Atk (e -25% de HP e defesas), o comum -25% de Ataque e defesas; nenhum usa TM. Comum dura 12 h, shiny é permanente.',
       dtShiny:'Shiny', dtComum:'Comum', dtLevel:'Nível do Ditto', dtFixos:'IV {iv} · qualidade {q} (fixos no jogo)', dtReach:'Nível da conta', dtReachTip:'Só hunts até este nível (0 = todas)',
       dtByHunt:'Por hunt', dtByType:'Por tipo', dtMine:'Meu Ditto…', dtNoMine:'Nenhum Ditto no time das contas ligadas', dtVira:'vira', dtFolga:'folga', dtHidden:'{n} hunts acima do nível da conta ficaram de fora',
-      hunt:'Hunt', huntTitle:'Abre o Hunt Analyzer em todos os painéis', tier:'Tierlist', tierTitle:'Ranking de eficácia por elemento, calculado contra as hunts disponíveis', tlCal:'Calibrado com suas medições: dano real {d}% do modelo ({n} amostras); {a} s por golpe + {b} s por kill.', tlCal0:'Ainda sem medição sua de dano (farme uns minutos com o app aberto): dano do modelo padrão; {a} s por golpe + {b} s por kill.', tlCalT:'Tempos ajustados com {n} hunts suas.', tlTitle:'Tierlist por elemento', tlLevelLbl:'Seu nível', tlTm:'com TM', tlObjXp:'XP/h', tlObjGold:'Gold/h', tlObjTip:'O que a nota mede: XP por hora ou gold por hora (loot esperado a preço de NPC)', tlPoke:'Pokémon', tlPkMine:'do meu time…', tlPkSp:'Pokémon', tlPkLv:'Nível', tlPkQ:'Qualidade', tlPkIv:'IV', tlPkPick:'Escolha um Pokémon do seu time ou digite o nome de qualquer um: a lista mostra as melhores hunts pra ele até o seu nível.', ocBtn:'Onde caçar', ocBtnTitle:'Escolha o elemento e o nível: o app diz em qual hunt caçar e com qual pokémon. Já abre no Tipo do Dia do jogo', ocTitle:'Onde caçar', ocElem:'Elemento:', ocNivel:'Nível', ocHoje:'Tipo do Dia no jogo: {tipo}', ocAte:'termina em {t}', ocHojeChip:'hoje', ocPick:'Escolha um elemento acima, como o Tipo do Dia do jogo.', ocCace:'Cace em', ocCom:'com', ocNoNivel:'no nível {n}, com qualidade e IV médios', ocOutras:'Outras hunts de {tipo}', tlHeHint:'Hunts com selvagem desse tipo (1º ou 2º tipo) até o seu nível, da que mais rende pra que menos. O bônus de XP e de drop do Tipo do Dia vale igual em todas, então não muda a ordem. O pokémon indicado é avaliado no seu nível, com qualidade e IV médios.', tlHeUse:'use', tlHeMeu:'No seu time', tlHeNone:'Nenhuma hunt desse tipo até o seu nível.', tlGoldTip:'Estimativa: kills/h do modelo × loot esperado por kill a preço de NPC. Não conta captura, supply nem bônus de loot; onde o valor vem de drop raro, a média demora a aparecer.', tlGoldNone:'Os preços dos itens ainda não chegaram do jogo. O app tenta de novo sozinho, com uma conta aberta.', tlGoldFail:'Não deu pra ler os preços dos itens do jogo. Feche e abra o app pra tentar de novo.', tlTmTip:'Considerar TMs como o jogo faz: o elemental é um golpe extra em área a cada 10 s (só do próprio tipo, poder 300) e o AoE faz o golpe normal acertar todos os selvagens do quadro; os dois juntos. Desligado, só golpes naturais. TM é item: só estágio final aprende, e o Ditto não.', tlHint:'Escolha seu nível ao lado: só entram as hunts que você alcança, e cada pokémon é avaliado no nível de cada hunt. Golpe físico bate na defesa física da hunt; especial, na especial; a vida do defensor segura o ritmo. XP de Orre já multiplicado.', tlAll:'Resumo', tlGeral:'Geral', scAddUrl:'+ Adicionar pelo GitHub', scBaixando:'Baixando…', scReloadAviso:'Os painéis ligados recarregam, e o jogo larga as contas na cidade: elas param de farmar até você voltar pra hunt.', scRemover:'Remover o script "{n}"?', scTrust:'Adicione só scripts de autores em que você confia: eles têm acesso total à página do jogo.', scFalhou:'Não deu pra baixar o script.', scAtualizar:'Atualizar', scAtualizarTip:'Busca a versão mais recente no GitHub (só quando você clica)', scAtualizado:'Script atualizado!', scValeNoReload:'A versão nova só entra quando os painéis recarregarem ({ico} Atualizar tudo).', scJaAtual:'O script já está na versão mais recente.', scSoUser:'Solte um arquivo .user.js', scGrande:'Script grande demais: passa de 2 MB, ou os scripts somados passam de 4 MB.', tlFis:'FÍS', tlEsp:'ESP', tlFisTip:'Golpe físico: enfrenta a defesa física da hunt', tlEspTip:'Golpe especial: enfrenta a defesa especial da hunt', tlGeralHint:'Nota geral = rendimento somado em todas as hunts; o melhor do jogo é 100.', tlWait:'Aguardando os dados do jogo. Deixe uma conta logada e tente de novo.', tlBest:'melhor em', tlOut:'Melhor hunt em Outland (fora de Orre), pra quem ainda não alcança a região; o número é a nota nela', accClear:'Limpar os campos deste formulário', accWipe:'Limpar os dados do jogo desta conta (cookies e cache). Use se a conta bugou. A senha salva fica.', accWipeBtn:'Limpar cache', accWipeConfirm:'Resolve conta bugada (mapa, filtros, pokémon sumidos). A senha salva não é apagada; a conta desloga e loga de novo.', accWipeOk:'Dados limpos. A conta vai recarregar do zero.', accWipeErr:'Não deu pra limpar. Tente fechar e abrir o app.', whMention:'ID do usuário do Discord pra mencionar no alerta de shiny (opcional)', ivsTitle:'Abre a calculadora de IV do app: uma só, no centro da tela, alimentada por qualquer painel', ivcTitle:"Calculadora de IV", ivcHint:'Passe o mouse sobre um pokémon em qualquer painel (mochila, depósito, troca, chat) ou clique num anúncio do Mercado.<br>O card calcula o IV de cada atributo, o potencial e o poder. Edite nível, qualidade e atributos pra recalcular.', ivcLevel:'Nível', ivcQuality:'Qualidade', ivcIvTotal:'IV total', ivcPower:'Poder no Nv {n}', ivcStats:'Atributos e IV por stat', ivcCurrent:'atual', ivcBase:'base', ivcPowerGame:'Poder no jogo', ivcFooter:'edite qualquer campo pra recalcular', ivcMoves:'Golpes', ivcMovePower:'poder do golpe', ivcMoveTm:'Golpe de disco TM: só com o disco desse tipo', ivcLoading:'Carregando os dados do jogo (atributos-base e golpes)…', ivcNoSpecies:'Esta espécie não está no catálogo do jogo: preencha as bases pra calcular.', ivcNoQuality:'O jogo não mostrou a qualidade deste pokémon: digite a qualidade pra calcular.', ivcNoFit:'Os atributos não fecham com essas bases, nível e qualidade. O IV abaixo é só a faixa possível pelo total.', ivcDitto:'Ditto: o IV e a qualidade são fixos no jogo, e os atributos mostrados são os da forma copiada, com redução. Por isso o card não calcula o IV de cada atributo.', ivcPot0:'Excepcional', ivcPotD0:'IV perto do máximo em quase tudo. É raro: vale guardar.', ivcPot1:'Ótimo', ivcPotD1:'Bem acima da média. Bom pro time principal.', ivcPot2:'Bom', ivcPotD2:'Acima da média. Serve até aparecer um melhor.', ivcPot3:'Mediano', ivcPotD3:'Na média do que sai na captura.', ivcPot4:'Fraco', ivcPotD4:'Abaixo da média. Candidato a venda.', ivcTabRead:'Leitor', ivcTabAnalysis:'Análise', ivcTabCompare:'Comparar', ivcTabHistory:'Histórico', ivcG0:'Perfeito', ivcG1:'Excelente', ivcG2:'Ótimo', ivcG3:'Bom', ivcG4:'Baixo', ivcPotLbl:'Potencial', ivcBestTag:'melhor', ivcWorstTag:'pior', ivcEmptyT:'Nenhum pokémon no card ainda', ivcStep1:'Passe o mouse num pokémon', ivcStep2:'Veja o IV e o potencial', ivcStep3:'Fixe pra comparar', ivcDittoT:'IV e qualidade fixos', ivcSearch:'Buscar espécie', ivcSearchNone:'Nenhuma espécie com esse nome no catálogo do jogo.', ivcSearchTag:'busca', ivcManual:'Espécie aberta pela busca: digite o nível, a qualidade e os atributos atuais que o jogo mostra pra calcular o IV.', ivcLock:'Travar o card neste pokémon: os próximos que você passar o mouse vão só pro histórico', ivcUnlock:'Destravar o card', ivcLocked:'travado', ivcPin:'Fixar pra comparar (até 3)', ivcUnpin:'Tirar dos fixados', ivcPinFull:'Já tem 3 fixados: tire um pra fixar outro.', ivcCmpEmpty:'Fixe pokémons no {ico} do topo do card pra comparar com o que está no card (até 3).', ivcCmpNow:'no card', ivcHistEmpty:'Os últimos 20 pokémons que você passar o mouse, de qualquer painel, aparecem aqui. Clique num pra abrir no card.', ivcHistClear:'Limpar histórico', ivcPotStat:'Potencial por atributo', ivcBest:'Melhor atributo', ivcWorst:'Pior atributo', ivcAllEq:'Todos os atributos têm o mesmo IV.', ivcFalta:'faltam {n}', ivcMaxed:'no máximo', ivcGanho:'+{s} de atributo no Nv {n}', ivcDefTitle:'Dano recebido por tipo (regra da hunt)', ivcDefHint:'Na hunt o jogo amplifica a efetividade: ×2 vira ×2,5, ×4 vira ×5,5 e as resistências dividem por 1,5.', ivcWeak:'Fraquezas', ivcResist:'Resistências', ivcImmune:'Imunidades', ivcOffTitle:'Ataque com STAB (golpes do tipo dele)', ivcOffStrong:'Forte contra', ivcOffWeak:'Fraco contra', ivcOffNone:'Não afeta', ivcNoTypes:'O tipo deste pokémon ainda não chegou: a efetividade aparece com o catálogo do jogo.', ivcInUse:'Em uso agora, como líder em {h}', ivcHits:'{n} acertos', ivcDmg:'{p}% da vida do selvagem por acerto', ivcNoMoves:'O catálogo do jogo não tem golpes desta espécie.', ivcCopyTxt:'Copiar texto', ivcCopyJson:'Copiar JSON', ivcCopied:'Copiado', ivcCopyFail:'Não deu pra copiar', ivcTypes:'Tipos', ivcPw:'Poder', ivcAtr:'Atributos',
+      hunt:'Hunt', huntTitle:'Abre o Hunt Analyzer em todos os painéis', tier:'Tierlist', tierTitle:'Ranking de eficácia por elemento, calculado contra as hunts disponíveis', tlCal:'Calibrado com suas medições: dano real {d}% do modelo ({n} amostras); {a} s por golpe + {b} s por kill.', tlCal0:'Ainda sem medição sua de dano (farme uns minutos com o app aberto): dano do modelo padrão; {a} s por golpe + {b} s por kill.', tlCalT:'Tempos ajustados com {n} hunts suas.', tlTitle:'Tierlist por elemento', tlLevelLbl:'Seu nível', tlTm:'com TM', tlObjXp:'XP/h', tlObjGold:'Gold/h', tlObjTip:'O que a nota mede: XP por hora ou gold por hora (loot esperado a preço de NPC)', tlPoke:'Pokémon', tlPkMine:'do meu time…', tlPkSp:'Pokémon', tlPkLv:'Nível', tlPkQ:'Qualidade', tlPkIv:'IV', tlPkPick:'Escolha um Pokémon do seu time ou digite o nome de qualquer um: a lista mostra as melhores hunts pra ele até o seu nível.', ocBtn:'Onde caçar', ocBtnTitle:'Escolha o elemento e o nível: o app diz em qual hunt caçar e com qual pokémon. Já abre no Tipo do Dia do jogo', ocTitle:'Onde caçar', ocElem:'Elemento:', ocNivel:'Nível', ocHoje:'Tipo do Dia no jogo: {tipo}', ocAte:'termina em {t}', ocHojeChip:'hoje', ocPick:'Escolha um elemento acima, como o Tipo do Dia do jogo.', ocCace:'Cace em', ocCom:'com', ocNoNivel:'no nível {n}, com qualidade e IV médios', ocOutras:'Outras hunts de {tipo}', tlHeHint:'Hunts com selvagem desse tipo (1º ou 2º tipo) até o seu nível, da que mais rende pra que menos. O bônus de XP e de drop do Tipo do Dia vale igual em todas, então não muda a ordem. O pokémon indicado é avaliado no seu nível, com qualidade e IV médios.', tlHeUse:'use', tlHeMeu:'No seu time', tlHeNone:'Nenhuma hunt desse tipo até o seu nível.', tlGoldTip:'Estimativa: kills/h do modelo × loot esperado por kill a preço de NPC. Não conta captura, supply nem bônus de loot; onde o valor vem de drop raro, a média demora a aparecer.', tlGoldNone:'Os preços dos itens ainda não chegaram do jogo. O app tenta de novo sozinho, com uma conta aberta.', tlGoldFail:'Não deu pra ler os preços dos itens do jogo. Feche e abra o app pra tentar de novo.', tlTmTip:'Considerar TMs como o jogo faz: o elemental é um golpe extra em área a cada 10 s (só do próprio tipo, poder 300) e o AoE faz o golpe normal acertar todos os selvagens do quadro; os dois juntos. Desligado, só golpes naturais. TM é item: só estágio final aprende, e o Ditto não.', tlHint:'Escolha seu nível ao lado: só entram as hunts que você alcança, e cada pokémon é avaliado no nível de cada hunt. Golpe físico bate na defesa física da hunt; especial, na especial; a vida do defensor segura o ritmo. XP de Orre já multiplicado.', tlAll:'Resumo', tlGeral:'Geral', scAddUrl:'+ Adicionar pelo GitHub', scBaixando:'Baixando…', scReloadAviso:'Os painéis ligados recarregam, e o jogo larga as contas na cidade: elas param de farmar até você voltar pra hunt.', scRemover:'Remover o script "{n}"?', scTrust:'Adicione só scripts de autores em que você confia: eles têm acesso total à página do jogo.', scFalhou:'Não deu pra baixar o script.', scAtualizar:'Atualizar', scAtualizarTip:'Busca a versão mais recente no GitHub (só quando você clica)', scAtualizado:'Script atualizado!', scValeNoReload:'A versão nova só entra quando os painéis recarregarem ({ico} Atualizar tudo).', scJaAtual:'O script já está na versão mais recente.', scSoUser:'Solte um arquivo .user.js', scGrande:'Script grande demais: passa de 2 MB, ou os scripts somados passam de 4 MB.', tlFis:'FÍS', tlEsp:'ESP', tlFisTip:'Golpe físico: enfrenta a defesa física da hunt', tlEspTip:'Golpe especial: enfrenta a defesa especial da hunt', tlGeralHint:'Nota geral = rendimento somado em todas as hunts; o melhor do jogo é 100.', tlWait:'Aguardando os dados do jogo. Deixe uma conta logada e tente de novo.', tlBest:'melhor em', tlOut:'Melhor hunt em Outland (fora de Orre), pra quem ainda não alcança a região; o número é a nota nela', accClear:'Limpar os campos deste formulário', accWipe:'Limpar os dados do jogo desta conta (cookies e cache). Use se a conta bugou. A senha salva fica.', accWipeBtn:'Limpar cache', accWipeConfirm:'Resolve conta bugada (mapa, filtros, pokémon sumidos). A senha salva não é apagada; a conta desloga e loga de novo.', accWipeOk:'Dados limpos. A conta vai recarregar do zero.', accWipeErr:'Não deu pra limpar. Tente fechar e abrir o app.', whMention:'ID do usuário do Discord pra mencionar no alerta de shiny (opcional)', ivsTitle:'Abre a calculadora de IV do app: uma só, no centro da tela, alimentada por qualquer painel', ivcTitle:"Calculadora de IV", ivcHint:'Passe o mouse sobre um pokémon em qualquer painel (mochila, depósito, troca, chat) ou clique num anúncio do Mercado.<br>O card calcula o IV de cada atributo, o potencial e o poder. Edite nível, qualidade e atributos pra recalcular.', ivcLevel:'Nível', ivcQuality:'Qualidade', ivcIvTotal:'IV total', ivcPower:'Poder no Nv {n}', ivcStats:'Atributos e IV por stat', ivcCurrent:'atual', ivcBase:'base', ivcPowerGame:'Poder no jogo', ivcFooter:'edite qualquer campo pra recalcular', ivcMoves:'Golpes', ivcMovePower:'poder do golpe', ivcMoveTm:'Golpe de disco TM: só com o disco desse tipo', ivcLoading:'Carregando os dados do jogo (atributos-base e golpes)…', ivcNoSpecies:'Esta espécie não está no catálogo do jogo: preencha as bases pra calcular.', ivcNoQuality:'O jogo não mostrou a qualidade deste pokémon: digite a qualidade pra calcular.', ivcNoFit:'Os atributos não fecham com essas bases, nível e qualidade. O IV abaixo é só a faixa possível pelo total.', ivcDitto:'Ditto: o IV e a qualidade são fixos no jogo, e os atributos mostrados são os da forma copiada, com redução. Por isso o card não calcula o IV de cada atributo.', ivcPot0:'Excepcional', ivcPotD0:'IV perto do máximo em quase tudo. É raro: vale guardar.', ivcPot1:'Ótimo', ivcPotD1:'Bem acima da média. Bom pro time principal.', ivcPot2:'Bom', ivcPotD2:'Acima da média. Serve até aparecer um melhor.', ivcPot3:'Mediano', ivcPotD3:'Na média do que sai na captura.', ivcPot4:'Fraco', ivcPotD4:'Abaixo da média. Candidato a venda.', ivcTabRead:'Leitor', ivcTabAnalysis:'Análise', ivcTabCompare:'Comparar', ivcTabHistory:'Histórico', ivcTabBreed:'Breed', ivcG0:'Perfeito', ivcG1:'Excelente', ivcG2:'Ótimo', ivcG3:'Bom', ivcG4:'Baixo', ivcPotLbl:'Potencial', ivcBestTag:'melhor', ivcWorstTag:'pior', ivcEmptyT:'Nenhum pokémon no card ainda', ivcStep1:'Passe o mouse num pokémon', ivcStep2:'Veja o IV e o potencial', ivcStep3:'Fixe pra comparar', ivcDittoT:'IV e qualidade fixos', ivcSearch:'Buscar espécie', ivcSearchNone:'Nenhuma espécie com esse nome no catálogo do jogo.', ivcSearchTag:'busca', ivcManual:'Espécie aberta pela busca: digite o nível, a qualidade e os atributos atuais que o jogo mostra pra calcular o IV.', ivcLock:'Travar o card neste pokémon: os próximos que você passar o mouse vão só pro histórico', ivcUnlock:'Destravar o card', ivcLocked:'travado', ivcPin:'Fixar pra comparar (até 3)', ivcUnpin:'Tirar dos fixados', ivcPinFull:'Já tem 3 fixados: tire um pra fixar outro.', ivcCmpEmpty:'Fixe pokémons no {ico} do topo do card pra comparar com o que está no card (até 3).', ivcCmpNow:'no card', ivcHistEmpty:'Os últimos 20 pokémons que você passar o mouse, de qualquer painel, aparecem aqui. Clique num pra abrir no card.', ivcHistClear:'Limpar histórico', ivcPotStat:'Potencial por atributo', ivcBest:'Melhor atributo', ivcWorst:'Pior atributo', ivcAllEq:'Todos os atributos têm o mesmo IV.', ivcFalta:'faltam {n}', ivcMaxed:'no máximo', ivcGanho:'+{s} de atributo no Nv {n}', ivcDefTitle:'Dano recebido por tipo (regra da hunt)', ivcDefHint:'Na hunt o jogo amplifica a efetividade: ×2 vira ×2,5, ×4 vira ×5,5 e as resistências dividem por 1,5.', ivcWeak:'Fraquezas', ivcResist:'Resistências', ivcImmune:'Imunidades', ivcOffTitle:'Ataque com STAB (golpes do tipo dele)', ivcOffStrong:'Forte contra', ivcOffWeak:'Fraco contra', ivcOffNone:'Não afeta', ivcNoTypes:'O tipo deste pokémon ainda não chegou: a efetividade aparece com o catálogo do jogo.', ivcInUse:'Em uso agora, como líder em {h}', ivcHits:'{n} acertos', ivcDmg:'{p}% da vida do selvagem por acerto', ivcNoMoves:'O catálogo do jogo não tem golpes desta espécie.', ivcCopyTxt:'Copiar texto', ivcCopyJson:'Copiar JSON', ivcCopied:'Copiado', ivcCopyFail:'Não deu pra copiar', ivcTypes:'Tipos', ivcPw:'Poder', ivcAtr:'Atributos',
       alerts:'Alertas', alertsTitle:'Liga e desliga todos os avisos do Windows: shiny, conta caiu, parou de farmar, suprimento baixo e time derrotado', msgDown:'caiu', msgBalls:'está sem pokébolas', count:'Painéis', countTitle:'Quantas contas rodar ao mesmo tempo. Tirar painéis fecha só os do fim, e as outras contas seguem farmando.', stats:'Painel', statsTitle:'Resumo da conta em foco (gold/h, XP/h, bag, drops)', statsResumo:'Resumo', statsWaiting:'Aguardando dados do jogo…', statsWaiting2:'Deixe o painel logado e farmando alguns segundos.', statsOff:'Painel desligado.',
       stLevel:'Nível', stSession:'Sessão', stDefeated:'Derrotados', stXpGain:'XP ganha', stCaptures:'Capturas', stGold:'Ouro da sessão', stLoot:'Loot (venda)', stCapSell:'Capturas (venda)', stSupply:'Suprimentos gastos', stBalls:'bolas', stPots:'cura', stBalance:'Saldo da sessão', stDrops:'Drops da sessão', stAccount:'Conta', stProfession:'Profissão', stMail:'Presentes no correio', stCatchTotal:'Capturas totais', stTeam:'Time', donTitle:'Ajude o projeto', donText:'O PokeGrid é gratuito e feito nas horas vagas. Se ele facilita o seu farm, um apoio de qualquer valor ajuda a manter o projeto vivo.', donBtn:'Apoiar via Pix / Mercado Pago \u2197', stTeamPick:'Clique pra colocar na frente (vira o líder que caça)', stTeamLead:'Líder atual', stTeamCd:'Troca disponível em {s}s',
       cards:'Simples', cardsShort:'Simples', cardsTitle:'Modo simples e ultra leve: esconde o jogo e mostra só os números, gastando o mínimo do PC (o farm continua)', cdGold:'gold/h líquido', cdXp:'XP/h total', cdKills:'kills/h', cdCaps:'capturas (sessão)', cdShiny:'shiny enc/cap', cdActive:'contas ativas', cdByAcc:'Por conta · clique no cabeçalho pra ordenar, na linha pra abrir o jogo', cdTrend:'Tendência · última hora', cdCatches:'Últimas capturas · todas as contas', cdShinies:'Aparições de shiny ✨', cdConta:'Conta', cdHunt:'Hunt', cdStatus:'Status', cdBest:'Melhor catch', cdLast:'Último catch', cdWaiting:'Aguardando…', cdHunting:'Caçando', cdTotal:'Total', cdSeen:'apareceram', cdCaught:'capturados', cdLost:'perdidos', cdNone:'nada ainda',
@@ -1106,7 +1113,7 @@ const HOME_URL  = 'https://poke.idleworld.online/?ref=CJNKGPB'; // link do refer
       dtHint:'Pick shiny or regular, the Ditto level and your account level (only hunts you can reach count). Each hunt shows its best transformation. Game rules: Ditto IV and quality are fixed; Shiny Ditto has -20% Atk and Sp. Atk (and -25% HP and defenses), regular -25% Atk and defenses; neither uses TMs. Regular lasts 12 h, shiny is permanent.',
       dtShiny:'Shiny', dtComum:'Regular', dtLevel:'Ditto level', dtFixos:'IV {iv} · quality {q} (fixed in the game)', dtReach:'Account level', dtReachTip:'Only hunts up to this level (0 = all)',
       dtByHunt:'By hunt', dtByType:'By type', dtMine:'My Ditto…', dtNoMine:'No Ditto in the team of the online accounts', dtVira:'becomes', dtFolga:'margin', dtHidden:'{n} hunts above the account level were left out',
-      hunt:'Hunt', huntTitle:'Opens the Hunt Analyzer in all panels', tier:'Tierlist', tierTitle:'Effectiveness ranking per element, computed against the available hunts', tlCal:'Calibrated with your measurements: real damage {d}% of the model ({n} samples); {a} s per hit + {b} s per kill.', tlCal0:'No damage measurement of yours yet (farm a few minutes with the app open): default model damage; {a} s per hit + {b} s per kill.', tlCalT:'Timings fitted on {n} of your hunts.', tlTitle:'Tierlist by element', tlLevelLbl:'Your level', tlTm:'with TM', tlObjXp:'XP/h', tlObjGold:'Gold/h', tlObjTip:'What the score measures: XP per hour or gold per hour (expected loot at NPC price)', tlPoke:'Pokémon', tlPkMine:'from my team…', tlPkSp:'Pokémon', tlPkLv:'Level', tlPkQ:'Quality', tlPkIv:'IV', tlPkPick:'Pick a Pokémon from your team or type any name: the list shows the best hunts for it up to your level.', ocBtn:'Where to hunt', ocBtnTitle:'Pick an element and a level: the app tells you which hunt to go to and with which Pokémon. It opens on the game Type of the Day', ocTitle:'Where to hunt', ocElem:'Element:', ocNivel:'Level', ocHoje:'Game Type of the Day: {tipo}', ocAte:'ends in {t}', ocHojeChip:'today', ocPick:'Pick an element above, like the game Type of the Day.', ocCace:'Hunt at', ocCom:'with', ocNoNivel:'at level {n}, with average quality and IV', ocOutras:'Other {tipo} hunts', tlHeHint:'Hunts with wild Pokémon of this type (1st or 2nd type) up to your level, from the best to the worst. The Type of the Day XP and drop bonus applies equally to all of them, so it does not change the order. The suggested Pokémon is evaluated at your level, with average quality and IV.', tlHeUse:'use', tlHeMeu:'In your team', tlHeNone:'No hunt of this type up to your level.', tlGoldTip:'Estimate: model kills/h × expected loot per kill at NPC price. Captures, supplies and loot bonuses are not counted; where the value comes from a rare drop, the average takes a while to show.', tlGoldNone:'Item prices have not arrived from the game yet. The app retries on its own while an account is open.', tlGoldFail:'Could not read the item prices from the game. Close and reopen the app to try again.', tlTmTip:'Count TMs the way the game does: the elemental one is an extra area hit every 10 s (own type only, power 300) and the AoE one makes the normal move hit every wild in the box; both together. Off, natural moves only. A TM is an item: only final stages learn it, and Ditto cannot.', tlHint:'Pick your level on the side: only hunts you can reach count, and each pokemon is rated at each hunt\'s level. Physical moves hit physical defense; special hit special; defender HP holds the pace. Orre XP already multiplied.', tlAll:'Summary', tlGeral:'Overall', scAddUrl:'+ Add from GitHub', scBaixando:'Downloading…', scReloadAviso:'The active panels reload, and the game drops the accounts in town: they stop farming until you re-enter the hunt.', scRemover:'Remove the script "{n}"?', scTrust:'Only add scripts from authors you trust: they get full access to the game page.', scFalhou:'Could not download the script.', scAtualizar:'Update', scAtualizarTip:'Fetches the latest version from GitHub (only when you click)', scAtualizado:'Script updated!', scValeNoReload:'The new version only runs after the panels reload ({ico} Reload all).', scJaAtual:'The script is already up to date.', scSoUser:'Drop a .user.js file', scGrande:'Script too large: over 2 MB, or all scripts together exceed 4 MB.', tlFis:'PHY', tlEsp:'SPE', tlFisTip:'Physical move: faces the hunts physical defense', tlEspTip:'Special move: faces the hunts special defense', tlGeralHint:"Overall = yield summed across all hunts; the game's best is 100.", tlWait:'Waiting for game data. Keep an account logged in and try again.', tlBest:'best at', tlOut:'Best Outland hunt (outside Orre) for those who cannot reach the region yet; the number is its score', accClear:'Clear this form', accWipe:'Clears the game data of this account (cookies and cache). Use it if the account glitched. The saved password stays.', accWipeBtn:'Clear cache', accWipeConfirm:'Fixes a glitched account (map, filters, missing Pokémon). The saved password is kept; the account logs out and back in.', accWipeOk:'Data cleared. The account will reload from scratch.', accWipeErr:'Could not clear. Try restarting the app.', whMention:'Discord user ID to mention in the shiny alert (optional)', ivsTitle:'Opens the app IV calculator: a single one, centered, fed by any panel', ivcTitle:"IV calculator", ivcHint:'Hover a Pokémon in any panel (bag, depot, trade, chat) or click a Market listing.<br>The card works out the IV of each stat, the potential and the power. Edit level, quality and stats to recalculate.', ivcLevel:'Level', ivcQuality:'Quality', ivcIvTotal:'Total IV', ivcPower:'Power at Lv {n}', ivcStats:'Stats and IV per stat', ivcCurrent:'current', ivcBase:'base', ivcPowerGame:'Power in game', ivcFooter:'edit any field to recalculate', ivcMoves:'Moves', ivcMovePower:'move power', ivcMoveTm:'TM disk move: only with a disk of this type', ivcLoading:'Loading game data (base stats and moves)…', ivcNoSpecies:'This species is not in the game catalog: fill in the base stats to calculate.', ivcNoQuality:'The game did not show the quality of this Pokémon: type it in to calculate.', ivcNoFit:'The stats do not fit these base stats, level and quality. The IV below is only the range allowed by the total.', ivcDitto:'Ditto: IV and quality are fixed by the game, and the stats shown belong to the copied form, with a reduction. That is why the card does not work out the IV of each stat.', ivcPot0:'Exceptional', ivcPotD0:'IV near the max on almost every stat. Rare: worth keeping.', ivcPot1:'Great', ivcPotD1:'Well above average. Good for your main team.', ivcPot2:'Good', ivcPotD2:'Above average. Fine until a better one shows up.', ivcPot3:'Average', ivcPotD3:'About what a catch usually gives.', ivcPot4:'Weak', ivcPotD4:'Below average. A candidate to sell.', ivcTabRead:'Reader', ivcTabAnalysis:'Analysis', ivcTabCompare:'Compare', ivcTabHistory:'History', ivcG0:'Perfect', ivcG1:'Excellent', ivcG2:'Great', ivcG3:'Good', ivcG4:'Low', ivcPotLbl:'Potential', ivcBestTag:'best', ivcWorstTag:'worst', ivcEmptyT:'No Pokémon on the card yet', ivcStep1:'Hover a Pokémon', ivcStep2:'See the IV and potential', ivcStep3:'Pin to compare', ivcDittoT:'Fixed IV and quality', ivcSearch:'Search species', ivcSearchNone:'No species with that name in the game catalog.', ivcSearchTag:'search', ivcManual:'Species opened from search: type the level, quality and current stats the game shows to work out the IV.', ivcLock:'Lock the card on this Pokémon: the next ones you hover only go to the history', ivcUnlock:'Unlock the card', ivcLocked:'locked', ivcPin:'Pin to compare (up to 3)', ivcUnpin:'Unpin', ivcPinFull:'You already have 3 pinned: unpin one to pin another.', ivcCmpEmpty:'Pin Pokémon with the {ico} at the top of the card to compare them with the one on the card (up to 3).', ivcCmpNow:'on card', ivcHistEmpty:'The last 20 Pokémon you hover, from any panel, show up here. Click one to open it on the card.', ivcHistClear:'Clear history', ivcPotStat:'Potential per stat', ivcBest:'Best stat', ivcWorst:'Worst stat', ivcAllEq:'Every stat has the same IV.', ivcFalta:'{n} to max', ivcMaxed:'maxed', ivcGanho:'+{s} stat at Lv {n}', ivcDefTitle:'Damage taken by type (hunt rule)', ivcDefHint:'In hunts the game amplifies effectiveness: ×2 becomes ×2.5, ×4 becomes ×5.5 and resistances divide by 1.5.', ivcWeak:'Weaknesses', ivcResist:'Resistances', ivcImmune:'Immunities', ivcOffTitle:'STAB offense (moves of its own type)', ivcOffStrong:'Strong against', ivcOffWeak:'Weak against', ivcOffNone:'No effect on', ivcNoTypes:'The type of this Pokémon has not arrived yet: effectiveness shows up with the game catalog.', ivcInUse:'In use now, as leader at {h}', ivcHits:'{n} hits', ivcDmg:'{p}% of the wild Pokémon\'s HP per hit', ivcNoMoves:'The game catalog has no moves for this species.', ivcCopyTxt:'Copy text', ivcCopyJson:'Copy JSON', ivcCopied:'Copied', ivcCopyFail:'Could not copy', ivcTypes:'Types', ivcPw:'Power', ivcAtr:'Stats',
+      hunt:'Hunt', huntTitle:'Opens the Hunt Analyzer in all panels', tier:'Tierlist', tierTitle:'Effectiveness ranking per element, computed against the available hunts', tlCal:'Calibrated with your measurements: real damage {d}% of the model ({n} samples); {a} s per hit + {b} s per kill.', tlCal0:'No damage measurement of yours yet (farm a few minutes with the app open): default model damage; {a} s per hit + {b} s per kill.', tlCalT:'Timings fitted on {n} of your hunts.', tlTitle:'Tierlist by element', tlLevelLbl:'Your level', tlTm:'with TM', tlObjXp:'XP/h', tlObjGold:'Gold/h', tlObjTip:'What the score measures: XP per hour or gold per hour (expected loot at NPC price)', tlPoke:'Pokémon', tlPkMine:'from my team…', tlPkSp:'Pokémon', tlPkLv:'Level', tlPkQ:'Quality', tlPkIv:'IV', tlPkPick:'Pick a Pokémon from your team or type any name: the list shows the best hunts for it up to your level.', ocBtn:'Where to hunt', ocBtnTitle:'Pick an element and a level: the app tells you which hunt to go to and with which Pokémon. It opens on the game Type of the Day', ocTitle:'Where to hunt', ocElem:'Element:', ocNivel:'Level', ocHoje:'Game Type of the Day: {tipo}', ocAte:'ends in {t}', ocHojeChip:'today', ocPick:'Pick an element above, like the game Type of the Day.', ocCace:'Hunt at', ocCom:'with', ocNoNivel:'at level {n}, with average quality and IV', ocOutras:'Other {tipo} hunts', tlHeHint:'Hunts with wild Pokémon of this type (1st or 2nd type) up to your level, from the best to the worst. The Type of the Day XP and drop bonus applies equally to all of them, so it does not change the order. The suggested Pokémon is evaluated at your level, with average quality and IV.', tlHeUse:'use', tlHeMeu:'In your team', tlHeNone:'No hunt of this type up to your level.', tlGoldTip:'Estimate: model kills/h × expected loot per kill at NPC price. Captures, supplies and loot bonuses are not counted; where the value comes from a rare drop, the average takes a while to show.', tlGoldNone:'Item prices have not arrived from the game yet. The app retries on its own while an account is open.', tlGoldFail:'Could not read the item prices from the game. Close and reopen the app to try again.', tlTmTip:'Count TMs the way the game does: the elemental one is an extra area hit every 10 s (own type only, power 300) and the AoE one makes the normal move hit every wild in the box; both together. Off, natural moves only. A TM is an item: only final stages learn it, and Ditto cannot.', tlHint:'Pick your level on the side: only hunts you can reach count, and each pokemon is rated at each hunt\'s level. Physical moves hit physical defense; special hit special; defender HP holds the pace. Orre XP already multiplied.', tlAll:'Summary', tlGeral:'Overall', scAddUrl:'+ Add from GitHub', scBaixando:'Downloading…', scReloadAviso:'The active panels reload, and the game drops the accounts in town: they stop farming until you re-enter the hunt.', scRemover:'Remove the script "{n}"?', scTrust:'Only add scripts from authors you trust: they get full access to the game page.', scFalhou:'Could not download the script.', scAtualizar:'Update', scAtualizarTip:'Fetches the latest version from GitHub (only when you click)', scAtualizado:'Script updated!', scValeNoReload:'The new version only runs after the panels reload ({ico} Reload all).', scJaAtual:'The script is already up to date.', scSoUser:'Drop a .user.js file', scGrande:'Script too large: over 2 MB, or all scripts together exceed 4 MB.', tlFis:'PHY', tlEsp:'SPE', tlFisTip:'Physical move: faces the hunts physical defense', tlEspTip:'Special move: faces the hunts special defense', tlGeralHint:"Overall = yield summed across all hunts; the game's best is 100.", tlWait:'Waiting for game data. Keep an account logged in and try again.', tlBest:'best at', tlOut:'Best Outland hunt (outside Orre) for those who cannot reach the region yet; the number is its score', accClear:'Clear this form', accWipe:'Clears the game data of this account (cookies and cache). Use it if the account glitched. The saved password stays.', accWipeBtn:'Clear cache', accWipeConfirm:'Fixes a glitched account (map, filters, missing Pokémon). The saved password is kept; the account logs out and back in.', accWipeOk:'Data cleared. The account will reload from scratch.', accWipeErr:'Could not clear. Try restarting the app.', whMention:'Discord user ID to mention in the shiny alert (optional)', ivsTitle:'Opens the app IV calculator: a single one, centered, fed by any panel', ivcTitle:"IV calculator", ivcHint:'Hover a Pokémon in any panel (bag, depot, trade, chat) or click a Market listing.<br>The card works out the IV of each stat, the potential and the power. Edit level, quality and stats to recalculate.', ivcLevel:'Level', ivcQuality:'Quality', ivcIvTotal:'Total IV', ivcPower:'Power at Lv {n}', ivcStats:'Stats and IV per stat', ivcCurrent:'current', ivcBase:'base', ivcPowerGame:'Power in game', ivcFooter:'edit any field to recalculate', ivcMoves:'Moves', ivcMovePower:'move power', ivcMoveTm:'TM disk move: only with a disk of this type', ivcLoading:'Loading game data (base stats and moves)…', ivcNoSpecies:'This species is not in the game catalog: fill in the base stats to calculate.', ivcNoQuality:'The game did not show the quality of this Pokémon: type it in to calculate.', ivcNoFit:'The stats do not fit these base stats, level and quality. The IV below is only the range allowed by the total.', ivcDitto:'Ditto: IV and quality are fixed by the game, and the stats shown belong to the copied form, with a reduction. That is why the card does not work out the IV of each stat.', ivcPot0:'Exceptional', ivcPotD0:'IV near the max on almost every stat. Rare: worth keeping.', ivcPot1:'Great', ivcPotD1:'Well above average. Good for your main team.', ivcPot2:'Good', ivcPotD2:'Above average. Fine until a better one shows up.', ivcPot3:'Average', ivcPotD3:'About what a catch usually gives.', ivcPot4:'Weak', ivcPotD4:'Below average. A candidate to sell.', ivcTabRead:'Reader', ivcTabAnalysis:'Analysis', ivcTabCompare:'Compare', ivcTabHistory:'History', ivcTabBreed:'Breed', ivcG0:'Perfect', ivcG1:'Excellent', ivcG2:'Great', ivcG3:'Good', ivcG4:'Low', ivcPotLbl:'Potential', ivcBestTag:'best', ivcWorstTag:'worst', ivcEmptyT:'No Pokémon on the card yet', ivcStep1:'Hover a Pokémon', ivcStep2:'See the IV and potential', ivcStep3:'Pin to compare', ivcDittoT:'Fixed IV and quality', ivcSearch:'Search species', ivcSearchNone:'No species with that name in the game catalog.', ivcSearchTag:'search', ivcManual:'Species opened from search: type the level, quality and current stats the game shows to work out the IV.', ivcLock:'Lock the card on this Pokémon: the next ones you hover only go to the history', ivcUnlock:'Unlock the card', ivcLocked:'locked', ivcPin:'Pin to compare (up to 3)', ivcUnpin:'Unpin', ivcPinFull:'You already have 3 pinned: unpin one to pin another.', ivcCmpEmpty:'Pin Pokémon with the {ico} at the top of the card to compare them with the one on the card (up to 3).', ivcCmpNow:'on card', ivcHistEmpty:'The last 20 Pokémon you hover, from any panel, show up here. Click one to open it on the card.', ivcHistClear:'Clear history', ivcPotStat:'Potential per stat', ivcBest:'Best stat', ivcWorst:'Worst stat', ivcAllEq:'Every stat has the same IV.', ivcFalta:'{n} to max', ivcMaxed:'maxed', ivcGanho:'+{s} stat at Lv {n}', ivcDefTitle:'Damage taken by type (hunt rule)', ivcDefHint:'In hunts the game amplifies effectiveness: ×2 becomes ×2.5, ×4 becomes ×5.5 and resistances divide by 1.5.', ivcWeak:'Weaknesses', ivcResist:'Resistances', ivcImmune:'Immunities', ivcOffTitle:'STAB offense (moves of its own type)', ivcOffStrong:'Strong against', ivcOffWeak:'Weak against', ivcOffNone:'No effect on', ivcNoTypes:'The type of this Pokémon has not arrived yet: effectiveness shows up with the game catalog.', ivcInUse:'In use now, as leader at {h}', ivcHits:'{n} hits', ivcDmg:'{p}% of the wild Pokémon\'s HP per hit', ivcNoMoves:'The game catalog has no moves for this species.', ivcCopyTxt:'Copy text', ivcCopyJson:'Copy JSON', ivcCopied:'Copied', ivcCopyFail:'Could not copy', ivcTypes:'Types', ivcPw:'Power', ivcAtr:'Stats',
       alerts:'Alerts', alertsTitle:'Turns every Windows alert on or off: shiny, dropped account, stopped farming, low supplies and defeated team', msgDown:'disconnected', msgBalls:'is out of Pokéballs', count:'Panels', countTitle:'How many accounts to run at once. Removing panels closes only the last ones, and the other accounts keep farming.', stats:'Panel', statsTitle:'Summary of the focused account (gold/h, XP/h, bag, drops)', statsResumo:'Summary', statsWaiting:'Waiting for game data…', statsWaiting2:'Keep the panel logged in and farming for a few seconds.', statsOff:'Panel is off.',
       stLevel:'Level', stSession:'Session', stDefeated:'Defeated', stXpGain:'XP gained', stCaptures:'Captures', stGold:'Session gold', stLoot:'Loot (sell)', stCapSell:'Captures (sell)', stSupply:'Supplies used', stBalls:'balls', stPots:'heals', stBalance:'Session balance', stDrops:'Session drops', stAccount:'Account', stProfession:'Profession', stMail:'Gifts in mail', stCatchTotal:'Total catches', stTeam:'Team', donTitle:'Support the project', donText:'PokeGrid is free and built in spare time. If it makes your farming easier, a contribution of any size helps keep the project alive.', donBtn:'Support via Pix / Mercado Pago \u2197', stTeamPick:'Click to put it in front (becomes the hunting leader)', stTeamLead:'Current leader', stTeamCd:'Swap available in {s}s',
       cards:'Simple', cardsShort:'Simple', cardsTitle:'Simple, ultra-light mode: hides the game and shows only the numbers, using the least PC possible (farming continues)', cdGold:'net gold/h', cdXp:'total XP/h', cdKills:'kills/h', cdCaps:'captures (session)', cdShiny:'shiny enc/cap', cdActive:'active accounts', cdByAcc:'Per account · click a header to sort, a row to open the game', cdTrend:'Trend · last hour', cdCatches:'Latest captures · all accounts', cdShinies:'Shiny appearances ✨', cdConta:'Account', cdHunt:'Hunt', cdStatus:'Status', cdBest:'Best catch', cdLast:'Last catch', cdWaiting:'Waiting…', cdHunting:'Hunting', cdTotal:'Total', cdSeen:'appeared', cdCaught:'caught', cdLost:'lost', cdNone:'nothing yet',
@@ -1157,7 +1164,7 @@ const HOME_URL  = 'https://poke.idleworld.online/?ref=CJNKGPB'; // link do refer
       dtHint:'Elige shiny o común, el nivel del Ditto y el nivel de la cuenta (solo entran hunts que alcanza). Cada hunt muestra su mejor transformación. Reglas del juego: IV y calidad del Ditto son fijos; Shiny Ditto tiene -20% de Ataque y Sp. Atk (y -25% de HP y defensas), el común -25% de Ataque y defensas; ninguno usa TM. El común dura 12 h, el shiny es permanente.',
       dtShiny:'Shiny', dtComum:'Común', dtLevel:'Nivel del Ditto', dtFixos:'IV {iv} · calidad {q} (fijos en el juego)', dtReach:'Nivel de la cuenta', dtReachTip:'Solo hunts hasta este nivel (0 = todas)',
       dtByHunt:'Por hunt', dtByType:'Por tipo', dtMine:'Mi Ditto…', dtNoMine:'Ningún Ditto en el equipo de las cuentas conectadas', dtVira:'se vuelve', dtFolga:'margen', dtHidden:'{n} hunts por encima del nivel de la cuenta quedaron fuera',
-      hunt:'Hunt', huntTitle:'Abre el Hunt Analyzer en todos los paneles', tier:'Tierlist', tierTitle:'Ranking de eficacia por elemento, calculado contra las hunts disponibles', tlCal:'Calibrado con tus mediciones: daño real {d}% del modelo ({n} muestras); {a} s por golpe + {b} s por kill.', tlCal0:'Aún sin medición tuya de daño (farmea unos minutos con la app abierta): daño del modelo estándar; {a} s por golpe + {b} s por kill.', tlCalT:'Tiempos ajustados con {n} hunts tuyas.', tlTitle:'Tierlist por elemento', tlLevelLbl:'Tu nivel', tlTm:'con TM', tlObjXp:'XP/h', tlObjGold:'Oro/h', tlObjTip:'Qué mide la nota: XP por hora u oro por hora (botín esperado a precio de NPC)', tlPoke:'Pokémon', tlPkMine:'de mi equipo…', tlPkSp:'Pokémon', tlPkLv:'Nivel', tlPkQ:'Calidad', tlPkIv:'IV', tlPkPick:'Elige un Pokémon de tu equipo o escribe cualquier nombre: la lista muestra las mejores hunts para él hasta tu nivel.', ocBtn:'Dónde cazar', ocBtnTitle:'Elige el elemento y el nivel: la app dice en qué hunt cazar y con qué Pokémon. Abre en el Tipo del Día del juego', ocTitle:'Dónde cazar', ocElem:'Elemento:', ocNivel:'Nivel', ocHoje:'Tipo del Día en el juego: {tipo}', ocAte:'termina en {t}', ocHojeChip:'hoy', ocPick:'Elige un elemento arriba, como el Tipo del Día del juego.', ocCace:'Caza en', ocCom:'con', ocNoNivel:'en el nivel {n}, con calidad e IV medios', ocOutras:'Otras hunts de {tipo}', tlHeHint:'Hunts con salvajes de ese tipo (1.º o 2.º tipo) hasta tu nivel, de la que más rinde a la que menos. El bono de XP y drop del Tipo del Día vale igual en todas, así que no cambia el orden. El Pokémon indicado se evalúa a tu nivel, con calidad e IV medios.', tlHeUse:'usa', tlHeMeu:'En tu equipo', tlHeNone:'Ninguna hunt de ese tipo hasta tu nivel.', tlGoldTip:'Estimación: kills/h del modelo × botín esperado por kill a precio de NPC. No cuenta capturas, supply ni bonos de botín; donde el valor viene de un drop raro, el promedio tarda en aparecer.', tlGoldNone:'Los precios de los ítems aún no llegaron del juego. La app lo intenta de nuevo sola, con una cuenta abierta.', tlGoldFail:'No se pudieron leer los precios de los ítems del juego. Cierra y abre la app para intentarlo de nuevo.', tlTmTip:'Contar TMs como hace el juego: el elemental es un golpe extra en área cada 10 s (solo del propio tipo, poder 300) y el AoE hace que el golpe normal alcance a todos los salvajes del cuadro; los dos juntos. Apagado, solo golpes naturales. El TM es un ítem: solo la etapa final lo aprende, y Ditto no.', tlHint:'Elige tu nivel al lado: solo entran las hunts que alcanzas, y cada pokémon se evalúa al nivel de cada hunt. Golpe físico golpea la defensa física; especial, la especial; la vida del defensor frena el ritmo. XP de Orre ya multiplicado.', tlAll:'Resumen', tlGeral:'General', scAddUrl:'+ Añadir desde GitHub', scBaixando:'Descargando…', scReloadAviso:'Los paneles activos se recargan, y el juego deja las cuentas en la ciudad: dejan de farmear hasta que vuelvas a la hunt.', scRemover:'¿Quitar el script "{n}"?', scTrust:'Añade solo scripts de autores en los que confías: tienen acceso total a la página del juego.', scFalhou:'No se pudo descargar el script.', scAtualizar:'Actualizar', scAtualizarTip:'Busca la versión más reciente en GitHub (solo cuando haces clic)', scAtualizado:'¡Script actualizado!', scValeNoReload:'La versión nueva solo entra cuando los paneles se recarguen ({ico} Recargar todo).', scJaAtual:'El script ya está en la versión más reciente.', scSoUser:'Suelta un archivo .user.js', scGrande:'Script demasiado grande: supera 2 MB, o los scripts sumados superan 4 MB.', tlFis:'FÍS', tlEsp:'ESP', tlFisTip:'Golpe físico: enfrenta la defensa física de la hunt', tlEspTip:'Golpe especial: enfrenta la defensa especial de la hunt', tlGeralHint:'Nota general = rendimiento sumado en todas las hunts; el mejor del juego es 100.', tlWait:'Esperando los datos del juego. Deja una cuenta conectada e intenta de nuevo.', tlBest:'mejor en', tlOut:'Mejor hunt en Outland (fuera de Orre) para quien aún no alcanza la región; el número es su nota', accClear:'Limpiar los campos de este formulario', accWipe:'Limpia los datos del juego de esta cuenta (cookies y caché). Úsalo si la cuenta se bugueó. La contraseña guardada queda.', accWipeBtn:'Limpiar caché', accWipeConfirm:'Arregla una cuenta bugueada (mapa, filtros, pokémon que faltan). La contraseña guardada no se borra; la cuenta sale y vuelve a entrar.', accWipeOk:'Datos limpios. La cuenta recargará desde cero.', accWipeErr:'No se pudo limpiar. Prueba reiniciar la app.', whMention:'ID del usuario de Discord para mencionar en la alerta de shiny (opcional)', ivsTitle:'Abre la calculadora de IV del app: una sola, en el centro, alimentada por cualquier panel', ivcTitle:"Calculadora de IV", ivcHint:'Pasa el mouse sobre un pokémon en cualquier panel (mochila, depósito, intercambio, chat) o haz clic en un anuncio del Mercado.<br>La tarjeta calcula el IV de cada atributo, el potencial y el poder. Edita nivel, calidad y atributos para recalcular.', ivcLevel:'Nivel', ivcQuality:'Calidad', ivcIvTotal:'IV total', ivcPower:'Poder en Nv {n}', ivcStats:'Atributos y IV por stat', ivcCurrent:'actual', ivcBase:'base', ivcPowerGame:'Poder en el juego', ivcFooter:'edita cualquier campo para recalcular', ivcMoves:'Golpes', ivcMovePower:'poder del golpe', ivcMoveTm:'Golpe de disco TM: solo con el disco de ese tipo', ivcLoading:'Cargando los datos del juego (atributos base y golpes)…', ivcNoSpecies:'Esta especie no está en el catálogo del juego: completa las bases para calcular.', ivcNoQuality:'El juego no mostró la calidad de este pokémon: escríbela para calcular.', ivcNoFit:'Los atributos no cuadran con estas bases, nivel y calidad. El IV de abajo es solo el rango posible por el total.', ivcDitto:'Ditto: el IV y la calidad son fijos en el juego, y los atributos mostrados son los de la forma copiada, con reducción. Por eso la tarjeta no calcula el IV de cada atributo.', ivcPot0:'Excepcional', ivcPotD0:'IV cerca del máximo en casi todo. Es raro: vale la pena guardarlo.', ivcPot1:'Óptimo', ivcPotD1:'Muy por encima del promedio. Bueno para el equipo principal.', ivcPot2:'Bueno', ivcPotD2:'Por encima del promedio. Sirve hasta que aparezca uno mejor.', ivcPot3:'Promedio', ivcPotD3:'En el promedio de lo que sale al capturar.', ivcPot4:'Débil', ivcPotD4:'Por debajo del promedio. Candidato a vender.', ivcTabRead:'Lector', ivcTabAnalysis:'Análisis', ivcTabCompare:'Comparar', ivcTabHistory:'Historial', ivcG0:'Perfecto', ivcG1:'Excelente', ivcG2:'Óptimo', ivcG3:'Bueno', ivcG4:'Bajo', ivcPotLbl:'Potencial', ivcBestTag:'mejor', ivcWorstTag:'peor', ivcEmptyT:'Todavía no hay pokémon en la tarjeta', ivcStep1:'Pasa el mouse sobre un pokémon', ivcStep2:'Mira el IV y el potencial', ivcStep3:'Fija para comparar', ivcDittoT:'IV y calidad fijos', ivcSearch:'Buscar especie', ivcSearchNone:'Ninguna especie con ese nombre en el catálogo del juego.', ivcSearchTag:'búsqueda', ivcManual:'Especie abierta desde la búsqueda: escribe el nivel, la calidad y los atributos actuales que muestra el juego para calcular el IV.', ivcLock:'Bloquear la tarjeta en este pokémon: los próximos que pases con el mouse solo van al historial', ivcUnlock:'Desbloquear la tarjeta', ivcLocked:'bloqueada', ivcPin:'Fijar para comparar (hasta 3)', ivcUnpin:'Quitar de los fijados', ivcPinFull:'Ya tienes 3 fijados: quita uno para fijar otro.', ivcCmpEmpty:'Fija pokémon con el {ico} de arriba de la tarjeta para compararlos con el que está en ella (hasta 3).', ivcCmpNow:'en la tarjeta', ivcHistEmpty:'Los últimos 20 pokémon que pases con el mouse, de cualquier panel, aparecen aquí. Haz clic en uno para abrirlo en la tarjeta.', ivcHistClear:'Borrar historial', ivcPotStat:'Potencial por atributo', ivcBest:'Mejor atributo', ivcWorst:'Peor atributo', ivcAllEq:'Todos los atributos tienen el mismo IV.', ivcFalta:'faltan {n}', ivcMaxed:'al máximo', ivcGanho:'+{s} de atributo en Nv {n}', ivcDefTitle:'Daño recibido por tipo (regla de la hunt)', ivcDefHint:'En la hunt el juego amplifica la efectividad: ×2 pasa a ×2,5, ×4 pasa a ×5,5 y las resistencias dividen por 1,5.', ivcWeak:'Debilidades', ivcResist:'Resistencias', ivcImmune:'Inmunidades', ivcOffTitle:'Ataque con STAB (golpes de su tipo)', ivcOffStrong:'Fuerte contra', ivcOffWeak:'Débil contra', ivcOffNone:'No afecta a', ivcNoTypes:'El tipo de este pokémon aún no llegó: la efectividad aparece con el catálogo del juego.', ivcInUse:'En uso ahora, como líder en {h}', ivcHits:'{n} aciertos', ivcDmg:'{p}% de la vida del salvaje por acierto', ivcNoMoves:'El catálogo del juego no tiene golpes de esta especie.', ivcCopyTxt:'Copiar texto', ivcCopyJson:'Copiar JSON', ivcCopied:'Copiado', ivcCopyFail:'No se pudo copiar', ivcTypes:'Tipos', ivcPw:'Poder', ivcAtr:'Atributos',
+      hunt:'Hunt', huntTitle:'Abre el Hunt Analyzer en todos los paneles', tier:'Tierlist', tierTitle:'Ranking de eficacia por elemento, calculado contra las hunts disponibles', tlCal:'Calibrado con tus mediciones: daño real {d}% del modelo ({n} muestras); {a} s por golpe + {b} s por kill.', tlCal0:'Aún sin medición tuya de daño (farmea unos minutos con la app abierta): daño del modelo estándar; {a} s por golpe + {b} s por kill.', tlCalT:'Tiempos ajustados con {n} hunts tuyas.', tlTitle:'Tierlist por elemento', tlLevelLbl:'Tu nivel', tlTm:'con TM', tlObjXp:'XP/h', tlObjGold:'Oro/h', tlObjTip:'Qué mide la nota: XP por hora u oro por hora (botín esperado a precio de NPC)', tlPoke:'Pokémon', tlPkMine:'de mi equipo…', tlPkSp:'Pokémon', tlPkLv:'Nivel', tlPkQ:'Calidad', tlPkIv:'IV', tlPkPick:'Elige un Pokémon de tu equipo o escribe cualquier nombre: la lista muestra las mejores hunts para él hasta tu nivel.', ocBtn:'Dónde cazar', ocBtnTitle:'Elige el elemento y el nivel: la app dice en qué hunt cazar y con qué Pokémon. Abre en el Tipo del Día del juego', ocTitle:'Dónde cazar', ocElem:'Elemento:', ocNivel:'Nivel', ocHoje:'Tipo del Día en el juego: {tipo}', ocAte:'termina en {t}', ocHojeChip:'hoy', ocPick:'Elige un elemento arriba, como el Tipo del Día del juego.', ocCace:'Caza en', ocCom:'con', ocNoNivel:'en el nivel {n}, con calidad e IV medios', ocOutras:'Otras hunts de {tipo}', tlHeHint:'Hunts con salvajes de ese tipo (1.º o 2.º tipo) hasta tu nivel, de la que más rinde a la que menos. El bono de XP y drop del Tipo del Día vale igual en todas, así que no cambia el orden. El Pokémon indicado se evalúa a tu nivel, con calidad e IV medios.', tlHeUse:'usa', tlHeMeu:'En tu equipo', tlHeNone:'Ninguna hunt de ese tipo hasta tu nivel.', tlGoldTip:'Estimación: kills/h del modelo × botín esperado por kill a precio de NPC. No cuenta capturas, supply ni bonos de botín; donde el valor viene de un drop raro, el promedio tarda en aparecer.', tlGoldNone:'Los precios de los ítems aún no llegaron del juego. La app lo intenta de nuevo sola, con una cuenta abierta.', tlGoldFail:'No se pudieron leer los precios de los ítems del juego. Cierra y abre la app para intentarlo de nuevo.', tlTmTip:'Contar TMs como hace el juego: el elemental es un golpe extra en área cada 10 s (solo del propio tipo, poder 300) y el AoE hace que el golpe normal alcance a todos los salvajes del cuadro; los dos juntos. Apagado, solo golpes naturales. El TM es un ítem: solo la etapa final lo aprende, y Ditto no.', tlHint:'Elige tu nivel al lado: solo entran las hunts que alcanzas, y cada pokémon se evalúa al nivel de cada hunt. Golpe físico golpea la defensa física; especial, la especial; la vida del defensor frena el ritmo. XP de Orre ya multiplicado.', tlAll:'Resumen', tlGeral:'General', scAddUrl:'+ Añadir desde GitHub', scBaixando:'Descargando…', scReloadAviso:'Los paneles activos se recargan, y el juego deja las cuentas en la ciudad: dejan de farmear hasta que vuelvas a la hunt.', scRemover:'¿Quitar el script "{n}"?', scTrust:'Añade solo scripts de autores en los que confías: tienen acceso total a la página del juego.', scFalhou:'No se pudo descargar el script.', scAtualizar:'Actualizar', scAtualizarTip:'Busca la versión más reciente en GitHub (solo cuando haces clic)', scAtualizado:'¡Script actualizado!', scValeNoReload:'La versión nueva solo entra cuando los paneles se recarguen ({ico} Recargar todo).', scJaAtual:'El script ya está en la versión más reciente.', scSoUser:'Suelta un archivo .user.js', scGrande:'Script demasiado grande: supera 2 MB, o los scripts sumados superan 4 MB.', tlFis:'FÍS', tlEsp:'ESP', tlFisTip:'Golpe físico: enfrenta la defensa física de la hunt', tlEspTip:'Golpe especial: enfrenta la defensa especial de la hunt', tlGeralHint:'Nota general = rendimiento sumado en todas las hunts; el mejor del juego es 100.', tlWait:'Esperando los datos del juego. Deja una cuenta conectada e intenta de nuevo.', tlBest:'mejor en', tlOut:'Mejor hunt en Outland (fuera de Orre) para quien aún no alcanza la región; el número es su nota', accClear:'Limpiar los campos de este formulario', accWipe:'Limpia los datos del juego de esta cuenta (cookies y caché). Úsalo si la cuenta se bugueó. La contraseña guardada queda.', accWipeBtn:'Limpiar caché', accWipeConfirm:'Arregla una cuenta bugueada (mapa, filtros, pokémon que faltan). La contraseña guardada no se borra; la cuenta sale y vuelve a entrar.', accWipeOk:'Datos limpios. La cuenta recargará desde cero.', accWipeErr:'No se pudo limpiar. Prueba reiniciar la app.', whMention:'ID del usuario de Discord para mencionar en la alerta de shiny (opcional)', ivsTitle:'Abre la calculadora de IV del app: una sola, en el centro, alimentada por cualquier panel', ivcTitle:"Calculadora de IV", ivcHint:'Pasa el mouse sobre un pokémon en cualquier panel (mochila, depósito, intercambio, chat) o haz clic en un anuncio del Mercado.<br>La tarjeta calcula el IV de cada atributo, el potencial y el poder. Edita nivel, calidad y atributos para recalcular.', ivcLevel:'Nivel', ivcQuality:'Calidad', ivcIvTotal:'IV total', ivcPower:'Poder en Nv {n}', ivcStats:'Atributos y IV por stat', ivcCurrent:'actual', ivcBase:'base', ivcPowerGame:'Poder en el juego', ivcFooter:'edita cualquier campo para recalcular', ivcMoves:'Golpes', ivcMovePower:'poder del golpe', ivcMoveTm:'Golpe de disco TM: solo con el disco de ese tipo', ivcLoading:'Cargando los datos del juego (atributos base y golpes)…', ivcNoSpecies:'Esta especie no está en el catálogo del juego: completa las bases para calcular.', ivcNoQuality:'El juego no mostró la calidad de este pokémon: escríbela para calcular.', ivcNoFit:'Los atributos no cuadran con estas bases, nivel y calidad. El IV de abajo es solo el rango posible por el total.', ivcDitto:'Ditto: el IV y la calidad son fijos en el juego, y los atributos mostrados son los de la forma copiada, con reducción. Por eso la tarjeta no calcula el IV de cada atributo.', ivcPot0:'Excepcional', ivcPotD0:'IV cerca del máximo en casi todo. Es raro: vale la pena guardarlo.', ivcPot1:'Óptimo', ivcPotD1:'Muy por encima del promedio. Bueno para el equipo principal.', ivcPot2:'Bueno', ivcPotD2:'Por encima del promedio. Sirve hasta que aparezca uno mejor.', ivcPot3:'Promedio', ivcPotD3:'En el promedio de lo que sale al capturar.', ivcPot4:'Débil', ivcPotD4:'Por debajo del promedio. Candidato a vender.', ivcTabRead:'Lector', ivcTabAnalysis:'Análisis', ivcTabCompare:'Comparar', ivcTabHistory:'Historial', ivcTabBreed:'Breed', ivcG0:'Perfecto', ivcG1:'Excelente', ivcG2:'Óptimo', ivcG3:'Bueno', ivcG4:'Bajo', ivcPotLbl:'Potencial', ivcBestTag:'mejor', ivcWorstTag:'peor', ivcEmptyT:'Todavía no hay pokémon en la tarjeta', ivcStep1:'Pasa el mouse sobre un pokémon', ivcStep2:'Mira el IV y el potencial', ivcStep3:'Fija para comparar', ivcDittoT:'IV y calidad fijos', ivcSearch:'Buscar especie', ivcSearchNone:'Ninguna especie con ese nombre en el catálogo del juego.', ivcSearchTag:'búsqueda', ivcManual:'Especie abierta desde la búsqueda: escribe el nivel, la calidad y los atributos actuales que muestra el juego para calcular el IV.', ivcLock:'Bloquear la tarjeta en este pokémon: los próximos que pases con el mouse solo van al historial', ivcUnlock:'Desbloquear la tarjeta', ivcLocked:'bloqueada', ivcPin:'Fijar para comparar (hasta 3)', ivcUnpin:'Quitar de los fijados', ivcPinFull:'Ya tienes 3 fijados: quita uno para fijar otro.', ivcCmpEmpty:'Fija pokémon con el {ico} de arriba de la tarjeta para compararlos con el que está en ella (hasta 3).', ivcCmpNow:'en la tarjeta', ivcHistEmpty:'Los últimos 20 pokémon que pases con el mouse, de cualquier panel, aparecen aquí. Haz clic en uno para abrirlo en la tarjeta.', ivcHistClear:'Borrar historial', ivcPotStat:'Potencial por atributo', ivcBest:'Mejor atributo', ivcWorst:'Peor atributo', ivcAllEq:'Todos los atributos tienen el mismo IV.', ivcFalta:'faltan {n}', ivcMaxed:'al máximo', ivcGanho:'+{s} de atributo en Nv {n}', ivcDefTitle:'Daño recibido por tipo (regla de la hunt)', ivcDefHint:'En la hunt el juego amplifica la efectividad: ×2 pasa a ×2,5, ×4 pasa a ×5,5 y las resistencias dividen por 1,5.', ivcWeak:'Debilidades', ivcResist:'Resistencias', ivcImmune:'Inmunidades', ivcOffTitle:'Ataque con STAB (golpes de su tipo)', ivcOffStrong:'Fuerte contra', ivcOffWeak:'Débil contra', ivcOffNone:'No afecta a', ivcNoTypes:'El tipo de este pokémon aún no llegó: la efectividad aparece con el catálogo del juego.', ivcInUse:'En uso ahora, como líder en {h}', ivcHits:'{n} aciertos', ivcDmg:'{p}% de la vida del salvaje por acierto', ivcNoMoves:'El catálogo del juego no tiene golpes de esta especie.', ivcCopyTxt:'Copiar texto', ivcCopyJson:'Copiar JSON', ivcCopied:'Copiado', ivcCopyFail:'No se pudo copiar', ivcTypes:'Tipos', ivcPw:'Poder', ivcAtr:'Atributos',
       alerts:'Alertas', alertsTitle:'Enciende y apaga todos los avisos de Windows: shiny, cuenta caída, dejó de farmear, suministro bajo y equipo derrotado', msgDown:'se desconectó', msgBalls:'se quedó sin Pokéballs', count:'Paneles', countTitle:'Cuántas cuentas ejecutar a la vez. Quitar paneles cierra solo los del final, y las otras cuentas siguen farmeando.', stats:'Panel', statsTitle:'Resumen de la cuenta enfocada (oro/h, XP/h, bolsa, drops)', statsResumo:'Resumen', statsWaiting:'Esperando datos del juego…', statsWaiting2:'Deja el panel conectado y farmeando unos segundos.', statsOff:'Panel apagado.',
       stLevel:'Nivel', stSession:'Sesión', stDefeated:'Derrotados', stXpGain:'XP ganada', stCaptures:'Capturas', stGold:'Oro de la sesión', stLoot:'Loot (venta)', stCapSell:'Capturas (venta)', stSupply:'Suministros gastados', stBalls:'bolas', stPots:'curas', stBalance:'Balance de la sesión', stDrops:'Drops de la sesión', stAccount:'Cuenta', stProfession:'Profesión', stMail:'Regalos en el correo', stCatchTotal:'Capturas totales', stTeam:'Equipo', donTitle:'Apoya el proyecto', donText:'PokeGrid es gratuito y hecho en el tiempo libre. Si te facilita el farmeo, un aporte de cualquier valor ayuda a mantener el proyecto vivo.', donBtn:'Apoyar vía Pix / Mercado Pago \u2197', stTeamPick:'Clic para ponerlo al frente (será el líder que caza)', stTeamLead:'Líder actual', stTeamCd:'Cambio disponible en {s}s',
       cards:'Simple', cardsShort:'Simple', cardsTitle:'Modo simple y ultraligero: oculta el juego y muestra solo los números, gastando lo mínimo del PC (el farmeo sigue)', cdGold:'oro/h neto', cdXp:'XP/h total', cdKills:'kills/h', cdCaps:'capturas (sesión)', cdShiny:'shiny enc/cap', cdActive:'cuentas activas', cdByAcc:'Por cuenta · clic en el encabezado para ordenar, en la fila para abrir el juego', cdTrend:'Tendencia · última hora', cdCatches:'Últimas capturas · todas las cuentas', cdShinies:'Apariciones de shiny ✨', cdConta:'Cuenta', cdHunt:'Hunt', cdStatus:'Estado', cdBest:'Mejor catch', cdLast:'Último catch', cdWaiting:'Esperando…', cdHunting:'Cazando', cdTotal:'Total', cdSeen:'aparecieron', cdCaught:'capturados', cdLost:'perdidos', cdNone:'nada todavía',
@@ -1411,16 +1418,33 @@ const HOME_URL  = 'https://poke.idleworld.online/?ref=CJNKGPB'; // link do refer
         return false;
       };
       try {
-        // 1) abre o mapa
-        const dock = document.querySelector('.dock-btn[data-guide="dock-map"], [data-guide="dock-map"]');
-        if (dock) dock.click();
-        await wait(220);
-        // 2) troca a aba da região (Outland / Orre / Nightmare)
+        // 1) abre o mapa (dock antiga OU grupo Mundo → map)
+        const openMap = async () => {
+          let dock = document.querySelector('.dock-btn[data-guide="dock-map"], [data-guide="dock-map"], [data-dock-action="map"]');
+          if (dock) { dock.click(); return true; }
+          const journey = document.querySelector('#dock-group-journey, [data-dock-group="journey"]');
+          if (journey) {
+            if (journey.getAttribute('aria-expanded') !== 'true') {
+              journey.click();
+              await wait(220);
+            }
+            dock = document.querySelector('[data-dock-action="map"], [data-guide="dock-map"], button[data-action="map"]');
+            if (dock) { dock.click(); return true; }
+            for (const el of document.querySelectorAll('button, [role="button"], a')) {
+              const tx = ((el.textContent || '') + ' ' + (el.getAttribute('title') || '')).trim();
+              if (/^mapa$/i.test(tx) || /^map$/i.test(tx)) { el.click(); return true; }
+            }
+          }
+          return false;
+        };
+        await openMap();
+        await wait(280);
+        // 2) troca a aba da região (Outland / Orre / Nightmare / Johto…)
         const area = String(mapa || '').toLowerCase();
         if (area && area !== 'kanto') {
           const img = document.querySelector('button.map-plate img[src*="' + area + '"]');
           const plate = img && img.closest('button');
-          if (plate && !plate.classList.contains('on')) {
+          if (plate && !plate.classList.contains('locked') && !plate.classList.contains('on')) {
             plate.click();
             await wait(320);
           }
@@ -1848,6 +1872,7 @@ const HOME_URL  = 'https://poke.idleworld.online/?ref=CJNKGPB'; // link do refer
             const d = stSane(jsonP(m.slice(8)));
             if (d) {
               stCache[i] = { t: Date.now(), d };
+              try { moneyPushVals(i); } catch (e) {}
               // o nome que vai nos logs, na festa do shiny e no Discord: so o Resumo e o Simples trocavam, e a conta trocada no painel
               // seguia gravando com o nome da anterior ate alguem abrir um deles
               if (d.name && tabNames[i] !== d.name) { tabNames[i] = d.name; if (statsOpen) buildStatsTabs(); }
@@ -1907,9 +1932,10 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
           wv.executeJavaScript(QOL_UI).catch(() => {});
           wv.executeJavaScript(ovoJogoJs()).catch(() => {}); // a chave No jogo do Simples, antes do card
           wv.executeJavaScript(OVO_UI(ovoTxt())).catch(() => {}); // card da incubadora dentro do jogo
-          wv.executeJavaScript('window.__pgCityOff=' + (lsGet('cityAt') === '0') + ';window.__pgOvoOff=' + (lsGet('ovoAt') === '0') + ';window.__pgAgrupOff=' + (lsGet('agrupAt') === '0') + ';').catch(() => {});
+          wv.executeJavaScript('window.__pgCityOff=' + (lsGet('cityAt') === '0') + ';window.__pgOvoOff=' + (lsGet('ovoAt') === '0') + ';window.__pgAgrupOff=' + (lsGet('agrupAt') === '0') + ';window.__pgMoneyOff=' + (lsGet('moneyAt') === '0') + ';').catch(() => {});
           wv.executeJavaScript(CITY_UI()).catch(() => {});
           wv.executeJavaScript(AGRUP_UI(i)).catch(() => {});
+          wv.executeJavaScript(MONEY_UI()).catch(() => {});
           try { wv.executeJavaScript(floatEditScript(false, (function(){try{return JSON.parse(lsGet('floatSizes')||'{}')||{};}catch(e){return {};}})())).catch(() => {}); } catch {}
           wv.executeJavaScript(IV_LEITOR).catch(() => {}); // leitor de pokemon pro card de IV: sempre, sem depender dos Scripts
           wv.executeJavaScript(chatScript(chatHidden || cardsOn)).catch(() => {});
@@ -2568,15 +2594,60 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
       if (list[idx]) { list[idx].click(); return true; }
       return false;
     }
-    function clickDock(guide) {
-      const b = document.querySelector('button.dock-btn[data-guide="' + guide + '"]');
+    // Dock nova (grupos): journey/home, collection/breeding, etc.
+    // Aceita "dock-home" ou "home". Abre o grupo e clica a ação.
+    async function clickDock(guide) {
+      const key = String(guide || '').replace(/^dock-/, '');
+      if (!key) return false;
+      // 1) formato antigo
+      let b = document.querySelector('button.dock-btn[data-guide="dock-' + key + '"], [data-guide="dock-' + key + '"]');
       if (b) { b.click(); return true; }
+      // 2) botão de ação já visível
+      b = document.querySelector('[data-dock-action="' + key + '"], button[data-action="' + key + '"], [data-action="' + key + '"]');
+      if (b) { b.click(); return true; }
+      // 3) grupo com data-dock-actions contendo a chave
+      const groups = [...document.querySelectorAll('[data-dock-actions], .dock-btn[data-dock-group]')];
+      let group = null;
+      for (const g of groups) {
+        const acts = (g.getAttribute('data-dock-actions') || '').toLowerCase().split(/\\s+/);
+        if (acts.includes(key.toLowerCase())) { group = g; break; }
+      }
+      if (!group) {
+        // fallback por mapa conhecido
+        if (key === 'home' || key === 'map') group = document.querySelector('#dock-group-journey, [data-dock-group="journey"]');
+        else if (key === 'breeding') group = document.querySelector('#dock-group-collection, [data-dock-group="collection"]');
+      }
+      if (group) {
+        if (group.getAttribute('aria-expanded') !== 'true') {
+          group.click();
+          await wait(220);
+        }
+        b = document.querySelector('[data-dock-action="' + key + '"], [data-guide="dock-' + key + '"], button[data-action="' + key + '"]');
+        if (b) { b.click(); return true; }
+        // por texto/título do item do submenu
+        const reMap = {
+          home: /cerulean|cidade|\\bhome\\b|voltar/i,
+          map: /^\\s*mapa\\s*$|\\bmap\\b/i,
+          breeding: /breed/i,
+          inventory: /invent[aá]rio|bag/i,
+          pokedex: /pok[eé]dex/i,
+          pokemon: /^\\s*pok[eé]mon\\s*$/i,
+          config: /config|op[cç][oõ]es|settings/i
+        };
+        const re = reMap[key] || new RegExp(key, 'i');
+        const nodes = [...document.querySelectorAll('button, [role="button"], a, .dock-btn, [data-dock-action]')];
+        for (const el of nodes) {
+          if (el === group) continue;
+          const tx = ((el.textContent || '') + ' ' + (el.getAttribute('title') || '') + ' ' + (el.getAttribute('aria-label') || '')).trim();
+          if (re.test(tx)) { el.click(); return true; }
+        }
+      }
       return false;
     }
 
     async function goCerulean() {
       setSt('Cerulean…');
-      if (clickDock('dock-home')) { await wait(600); return true; }
+      if (await clickDock('home')) { await wait(600); return true; }
       try {
         const P = window.__poke;
         if (P && P.sock && P.sock.readyState === 1) {
@@ -2601,7 +2672,7 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
         return;
       }
       if (key === 'breed') {
-        setSt(clickDock('dock-breeding') ? 'Breeding' : 'Não achei Breeding');
+        setSt(await clickDock('breeding') ? 'Breeding' : 'Não achei Breeding');
         return;
       }
       const conf = {
@@ -2974,6 +3045,123 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
     })()`;
   };
 
+  // ----- Ouro e diamantes (card flutuante por conta) -----
+  const MONEY_UI = () => `(() => {
+    if (window.__pgMoneyOff) {
+      const b = document.querySelector('.pg-money');
+      if (b) b.style.display = 'none';
+      return;
+    }
+    if (window.__pgMoney) {
+      const b = document.querySelector('.pg-money');
+      if (b) b.style.display = (location.pathname.indexOf('/play') === 0 && !window.__pgMoneyOff) ? '' : 'none';
+      return;
+    }
+    window.__pgMoney = 1;
+
+    if (!document.getElementById('pg-money-css')) {
+      const css = document.createElement('style');
+      css.id = 'pg-money-css';
+      css.textContent = ''
+        + '.pg-money{position:fixed;z-index:14;display:inline-flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;'
+        + 'background:rgba(22,27,34,.92);border:1px solid #30363d;box-shadow:0 4px 14px rgba(0,0,0,.45);'
+        + 'font:700 13px/1.2 system-ui,"Segoe UI",sans-serif;color:#e6edf3;cursor:grab;user-select:none;touch-action:none;white-space:nowrap}'
+        + '.pg-money:active{cursor:grabbing}'
+        + '.pg-money .pg-m-g{color:#f2c665}'
+        + '.pg-money .pg-m-d{color:#79c0ff}'
+        + '.pg-money .pg-m-n{color:#e6edf3;font-variant-numeric:tabular-nums;letter-spacing:.02em}';
+      document.head.appendChild(css);
+    }
+
+    const box = document.createElement('div');
+    box.className = 'pg-money';
+    box.title = 'Ouro e diamantes';
+    box.innerHTML = '<span class="pg-m-g">💲</span><span class="pg-m-n" data-g>0</span><span class="pg-m-d">💎</span><span class="pg-m-n" data-d>0</span>';
+
+    let pos = {};
+    try { pos = JSON.parse(localStorage.getItem('pg:money') || '{}') || {}; } catch (e) {}
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const fr = (v) => Math.min(1, Math.max(0, +v || 0));
+    const poe = () => {
+      const w = Math.max(box.offsetWidth || 120, 40);
+      const h = Math.max(box.offsetHeight || 28, 20);
+      const maxX = Math.max(0, innerWidth - w), maxY = Math.max(0, innerHeight - h);
+      let x = pos.fx != null ? maxX * fr(pos.fx) : 12;
+      let y = pos.fy != null ? maxY * fr(pos.fy) : 12;
+      box.style.left = Math.round(clamp(x, 0, maxX)) + 'px';
+      box.style.top = Math.round(clamp(y, 0, maxY)) + 'px';
+    };
+    const save = () => {
+      const w = Math.max(box.offsetWidth || 120, 40);
+      const h = Math.max(box.offsetHeight || 28, 20);
+      const maxX = Math.max(0, innerWidth - w), maxY = Math.max(0, innerHeight - h);
+      const x = clamp(parseFloat(box.style.left) || 0, 0, maxX);
+      const y = clamp(parseFloat(box.style.top) || 0, 0, maxY);
+      box.style.left = x + 'px'; box.style.top = y + 'px';
+      pos.fx = maxX ? x / maxX : 0; pos.fy = maxY ? y / maxY : 0;
+      try { localStorage.setItem('pg:money', JSON.stringify(pos)); } catch (e) {}
+    };
+    const fmt = (n) => {
+      n = Math.floor(+n || 0);
+      try { return n.toLocaleString('pt-BR'); } catch (e) { return String(n); }
+    };
+    const read = () => {
+      let g = 0, d = 0;
+      try {
+        if (window.__pgMoneyVals) { g = +window.__pgMoneyVals.gold || 0; d = +window.__pgMoneyVals.diamonds || 0; }
+        const P = window.__poke;
+        if (P) {
+          if (P.gold != null) g = +P.gold || g;
+          if (P.diamonds != null) d = +P.diamonds || d;
+        }
+      } catch (e) {}
+      return { g, d };
+    };
+    const render = () => {
+      const { g, d } = read();
+      const eg = box.querySelector('[data-g]');
+      const ed = box.querySelector('[data-d]');
+      if (eg) eg.textContent = fmt(g);
+      if (ed) ed.textContent = fmt(d);
+    };
+
+    let sx = 0, sy = 0, ox = 0, oy = 0, moved = false, dragOn = false;
+    box.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { box.setPointerCapture(e.pointerId); } catch (x) {}
+      const r = box.getBoundingClientRect();
+      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; moved = false; dragOn = true;
+    });
+    box.addEventListener('pointermove', e => {
+      if (!dragOn) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      if (moved) {
+        const w = Math.max(box.offsetWidth, 40), h = Math.max(box.offsetHeight, 20);
+        const maxX = Math.max(0, innerWidth - w), maxY = Math.max(0, innerHeight - h);
+        box.style.left = clamp(ox + dx, 0, maxX) + 'px';
+        box.style.top = clamp(oy + dy, 0, maxY) + 'px';
+      }
+    });
+    box.addEventListener('pointerup', () => {
+      if (!dragOn) return;
+      dragOn = false;
+      if (moved) save();
+    });
+
+    function paint() {
+      const hide = !!(window.__pgMoneyOff || location.pathname.indexOf('/play') !== 0);
+      if (!box.isConnected) document.body.appendChild(box);
+      box.style.display = hide ? 'none' : '';
+      if (hide) return;
+      render();
+      poe();
+    }
+    window.addEventListener('resize', poe);
+    setInterval(paint, 1500);
+    paint();
+  })()`;
+
   // ----- Filtros na Pokedex e no Mercado (so leitura: esconde/ordena o que ja esta na tela) -----
   const QOL_UI = `(() => {
     if (window.__pgQol) return; window.__pgQol = true;
@@ -3184,6 +3372,42 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
   }
   if (agrupAtBtn) agrupAtBtn.onclick = () => { agrupAtOn = !agrupAtOn; applyAgrupAt(); };
 
+  // Ouro e diamantes (card flutuante)
+  const moneyAtBtn = document.getElementById('moneyAt');
+  let moneyAtOn = lsGet('moneyAt') !== '0';
+  function applyMoneyAt() {
+    if (moneyAtBtn) {
+      rotulo(moneyAtBtn, 'grafico', t('moneyAt') || 'Ouro e diamantes');
+      moneyAtBtn.title = t('moneyAtTitle') || '';
+      pintaChave(moneyAtBtn, moneyAtOn);
+    }
+    lsSet('moneyAt', moneyAtOn ? '1' : '0');
+    webviews.forEach((w, i) => {
+      if (off[i] || !w) return;
+      try {
+        const d = stCache[i] && stCache[i].d;
+        const vals = d ? { gold: d.gold || 0, diamonds: d.diamonds || 0 } : null;
+        w.executeJavaScript('window.__pgMoneyOff=' + (!moneyAtOn) + ';' + (vals ? 'window.__pgMoneyVals=' + JSON.stringify(vals) + ';' : '')).catch(() => {});
+        w.executeJavaScript(MONEY_UI()).catch(() => {});
+      } catch {}
+    });
+  }
+  if (moneyAtBtn) moneyAtBtn.onclick = () => { moneyAtOn = !moneyAtOn; applyMoneyAt(); };
+
+  // empurra ouro/diamantes pro card quando o estado da conta atualiza
+  const moneyPushVals = (i) => {
+    if (!moneyAtOn) return;
+    const w = webviews[i];
+    if (!w || off[i]) return;
+    const d = stCache[i] && stCache[i].d;
+    if (!d) return;
+    try {
+      w.executeJavaScript('window.__pgMoneyVals=' + JSON.stringify({ gold: d.gold || 0, diamonds: d.diamonds || 0 }) + ';').catch(() => {});
+    } catch {}
+  };
+
+
+
   // Editor de tamanho dos cards flutuantes (por card, arrastando o canto)
   const floatEditBtn = document.getElementById('floatEdit');
   const floatResetBtn = document.getElementById('floatReset');
@@ -3202,11 +3426,12 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
       // fonte única da verdade no webview (evita timer antigo voltar escala 1)
       window.__pgFloatSizes = Object.assign({}, window.__pgFloatSizes || {}, ${sizesJ});
       const EDIT = ${editOn ? 'true' : 'false'};
-      const SEL = '.pg-ovo, .pg-city, .pg-agrup';
+      const SEL = '.pg-ovo, .pg-city, .pg-agrup, .pg-money';
       const keyOf = (el) => {
         if (el.classList.contains('pg-ovo')) return 'ovo';
         if (el.classList.contains('pg-city')) return 'city';
         if (el.classList.contains('pg-agrup')) return 'agrup';
+        if (el.classList.contains('pg-money')) return 'money';
         return '';
       };
       const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -3348,7 +3573,7 @@ S.supBase=cur;if(S.picBase==null){S.picBase=now;}else{if(now>S.picBase){const do
           w.executeJavaScript(`(() => {
             window.__pgFloatSizes = {};
             try { localStorage.removeItem('pg:floatSizes'); } catch (e) {}
-            document.querySelectorAll('.pg-ovo, .pg-city, .pg-agrup').forEach(el => {
+            document.querySelectorAll('.pg-ovo, .pg-city, .pg-agrup, .pg-money').forEach(el => {
               el.style.transform = '';
               el.dataset.pgScale = '1';
               const h = el.querySelector('.pg-resize-handle');
@@ -4570,7 +4795,7 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     const mail = ws['mail-badge'] || {};
     let sBalls = 0, sPot = 0, sRev = 0;
     bag.forEach(g => { if (g.label === 'Pokébolas') sBalls = g.items.some(x => x.inf) ? Math.max(g.total, 999999) : g.total; else if (g.label === 'Heal') sPot = g.items.some(x => x.inf) ? Math.max(g.total, 999999) : g.total; else if (g.label === 'Revive') sRev = g.total; }); // infinita valida = ilimitado (mesma convencao do READ_ALERTS)
-    const invMap = {}; inv.forEach(it => { if (!vencido(it)) invMap[it.itemId] = it.infinite ? 999999 : it.quantity; }); try { if (typeof P !== 'undefined') P.invMap = invMap; } catch (e) {}
+    const invMap = {}; inv.forEach(it => { if (!vencido(it)) invMap[it.itemId] = it.infinite ? 999999 : it.quantity; }); try { if (typeof P !== 'undefined') { P.invMap = invMap; } } catch (e) {}
     const ballMap = {}; bag.forEach(g => { if (g.label === 'Pokébolas') g.items.forEach(x => ballMap[x.id.slice(1)] = x.inf ? '∞' : x.qty); }); // fixados: mesma leitura da mochila (vencida some, infinita e ∞)
     // Deposito e Bolsa cheios: o jogo pausa o Auto-Catch. A conta vem na mensagem autohelper (pokeCount/pokeCapacity, a mesma do
     // aviso do jogo; o coletor pede a cada 30 s): o aviso na tela (.ah-warn) so existe com a janela do Auto-Helper aberta, e lendo
@@ -4579,7 +4804,7 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     try { const ahP = document.querySelector('.ah-panel'); if (ahP) ahP.classList.toggle('pg-ah-cheio', ahCheio); } catch (e) {}
     // espera da troca de pokemon (patch de 09/10/2026): o jogo trava o HUD do time ate o fim, e so na hunt
     const sc = ws['poke-swap-cooldown'], swapCd = (sc && P.swT && ws['field-init']) ? Math.max(0, Math.ceil(((+sc.leftMs || 0) - (Date.now() - P.swT)) / 1000)) : 0;
-    return { ok:true, cid: ch.id||'', name: ch.name||'', level: ch.level||0, gold: ch.gold||0, diamonds: ch.diamonds||0, vip: !!ch.isVip, clan: ch.clan||null, clanRank: ch.clanRank||0, shinyEnc: P.shinyEnc||0, usedList: P.usedList||[], catchLog: P.catchLog||[], shinyLog: P.shinyLog||[], chatShares: P.chatShares||[], balls: sBalls, potions: sPot, revives: sRev, invMap, ballMap,
+    try{if(typeof P!=='undefined'){P.gold=+ch.gold||0;P.diamonds=+ch.diamonds||0;}}catch(e){}return { ok:true, cid: ch.id||'', name: ch.name||'', level: ch.level||0, gold: ch.gold||0, diamonds: ch.diamonds||0, vip: !!ch.isVip, clan: ch.clan||null, clanRank: ch.clanRank||0, shinyEnc: P.shinyEnc||0, usedList: P.usedList||[], catchLog: P.catchLog||[], shinyLog: P.shinyLog||[], chatShares: P.chatShares||[], balls: sBalls, potions: sPot, revives: sRev, invMap, ballMap,
       prof: ch.profession||'', profRank: ch.professionRank||0, catches: ch.catches||0, hunt, gifts: mail.gifts||0,
       a, drops, bag, team, prev, ahCheio, swapCd, egg: P.egg || null,
       // eventos do jogo (os chips de evento do HUD, mensagem events): o Tipo do Dia vem aqui, "Tipo do Dia: Elétrico" com o fim em until
@@ -6724,8 +6949,8 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
   // Sprite: a que o próprio jogo desenha pro pokémon, recortada pelo leitor e guardada por espécie (ivSprMem).
   const ivEl = document.getElementById('ivCard');
   let ivAberto = lsGet('ivCardOpen') === '1', ivDados = null, ivFonte = -1, ivEd = null; // ivEd: o que o usuario editou no card
-  const IV_ABAS = { leitor: 'ivcTabRead', analise: 'ivcTabAnalysis', golpes: 'ivcMoves', comparar: 'ivcTabCompare', hist: 'ivcTabHistory' }; // aba -> rotulo
-  const IV_ABA_ICO = { leitor: ico('pokebola'), analise: ico('grafico'), golpes: ico('espadas'), comparar: ico('balanca'), hist: ico('relogio') }; // aba -> icone
+  const IV_ABAS = { leitor: 'ivcTabRead', analise: 'ivcTabAnalysis', golpes: 'ivcMoves', comparar: 'ivcTabCompare', hist: 'ivcTabHistory', breed: 'ivcTabBreed' }; // aba -> rotulo
+  const IV_ABA_ICO = { leitor: ico('pokebola'), analise: ico('grafico'), golpes: ico('espadas'), comparar: ico('balanca'), hist: ico('relogio'), breed: ico('folha') }; // aba -> icone
   let ivAba = Object.hasOwn(IV_ABAS, lsGet('ivAba') || '') ? lsGet('ivAba') : 'leitor'; // a ultima aba fica lembrada (lsGet/lsSet engolem erro do disco)
   let ivTrava = false, ivBusca = ''; // travado: hover novo vai so pro historico; ivBusca: o texto do campo de busca
   let ivPos = null; try { ivPos = (() => { const p = lsObj('ivCardPos'); return Number.isFinite(p.l) && Number.isFinite(p.t) ? { l: p.l, t: p.t } : null; })(); } catch {}
@@ -7014,7 +7239,7 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     return L.length ? L.map(sp => '<button data-a="sp" data-v="' + esc(sp) + '">' + ivSprHtml({ nome: sp }, 26) + '<span class="mv-n">' + esc(ivNomeSp(sp)) + '</span>' + ivTiposCat(Object.hasOwn(movesByName, sp) ? movesByName[sp] : null).map(ivTp).join('') + '</button>').join('')
       : '<div class="iv-sug-v">' + t('ivcSearchNone') + '</div>';
   }
-  const ivAbasHtml = () => '<div class="iv-abas">' + Object.keys(IV_ABAS).map(a => '<button class="iv-aba' + (a === ivAba ? ' on' : '') + '" data-a="aba" data-v="' + a + '">' + IV_ABA_ICO[a] + '<span class="lbl">' + t(IV_ABAS[a]) + '</span>' + (a === 'comparar' && ivFix.length ? '<b class="iv-n">' + ivFix.length + '</b>' : '') + '</button>').join('')
+  const ivAbasHtml = () => '<div class="iv-abas">' + Object.keys(IV_ABAS).map(a => '<button class="iv-aba' + (a === ivAba ? ' on' : '') + '" data-a="aba" data-v="' + a + '">' + IV_ABA_ICO[a] + '<span class="lbl">' + (t(IV_ABAS[a]) || { leitor:'Leitor', analise:'Análise', golpes:'Golpes', comparar:'Comparar', hist:'Histórico', breed:'Breed' }[a] || a) + '</span>' + (a === 'comparar' && ivFix.length ? '<b class="iv-n">' + ivFix.length + '</b>' : '') + '</button>').join('')
     + '<div class="iv-busca">' + ico('lupa') + '<input id="ivBusca" type="search" maxlength="40" autocomplete="off" spellcheck="false" placeholder="' + t('ivcSearch') + '" value="' + esc(ivBusca) + '"><div class="iv-sug" id="ivSug">' + ivSugHtml() + '</div></div></div>';
   // escolher uma sugestão: a espécie entra no card em modo manual, com nível, qualidade e atributos pra digitar
   function ivAbreEspecie(sp) {
@@ -7053,6 +7278,114 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
   // regra da hunt (guia "Combate na Hunt" do jogo): vantagem amplificada nos dois sentidos, x2 vira x2.5 e x4 vira x5.5,
   // resistência divide por 1.5, 0 e 1 não mudam. A mesma conta do sugCalc e do effVs da tierlist, com a tabela CHART do jogo
   const ivAmpl = (e) => (e > 1 ? 1 + (e - 1) * 1.5 : e < 1 ? e / 1.5 : e);
+
+  // ----- Breeding: UI no card de IV; matemática em src/domain/breed-math.js + shiny-tiers.js -----
+  const breedCfgLoad = () => {
+    const B = window.PokeGridBreedMath;
+    try {
+      const raw = JSON.parse(lsGet('breedCfg') || '{}');
+      return B ? B.mergeCfg(raw) : (raw || {});
+    } catch {
+      return B ? B.defaultCfg() : {};
+    }
+  };
+  const breedCfgSave = (cfg) => { try { lsSet('breedCfg', JSON.stringify(cfg)); } catch {} };
+
+  function ivBreedHtml(d, c) {
+    const B = window.PokeGridBreedMath;
+    if (!B) return '<div class="iv-muted">Módulo breed-math.js não carregou.</div>';
+    if (!d) return '<div class="iv-muted">Passe o mouse em um Pokémon no jogo para calcular o breed.</div>';
+
+    const cfg = breedCfgLoad();
+    const q = (c && c.q > 0) ? c.q : (d.qualidade || 1.8);
+    const startIv = (c && c.tot != null) ? c.tot : (d.ivTotal != null ? d.ivTotal : 180);
+    const types = (d.tipos && d.tipos.length) ? d.tipos : [];
+    const isShiny = !!d.shiny;
+
+    let target = 2.55;
+    const optsAbove = B.targetOptionsFor(q);
+    if (optsAbove.length) target = optsAbove[optsAbove.length - 1];
+    if (!isShiny && q <= 1.95) target = 1.95;
+
+    const r = B.calculate({
+      startIv, startQuality: q, targetQuality: target, isShiny, types,
+      species: d.nome, doubleStones: cfg.doubleStones, vip: cfg.vip, cfg
+    });
+
+    const nf0 = (n) => { try { return Math.round(n).toLocaleString('pt-BR'); } catch (e) { return String(Math.round(n)); } };
+    const nf2 = (n) => { try { return Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } catch (e) { return Number(n).toFixed(2); } };
+
+    let h = '<div class="iv-breed">';
+    h += '<div class="iv-breed-head" style="margin-bottom:8px;font-size:12px;color:var(--tx2)">'
+      + esc(d.nome) + (isShiny ? ' ✨' : '')
+      + ' · IV ' + startIv + '/192 · Q ' + nf2(q)
+      + (types.length ? ' · ' + types.join('/') : '');
+    if (isShiny && window.PokeGridShinyTiers) {
+      const letter = window.PokeGridShinyTiers.getShinyTier(d.nome);
+      if (letter) h += ' · Shiny ' + letter;
+    }
+    h += '</div>';
+
+    h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'
+      + '<button type="button" data-a="breed-dbl" class="iv-chip' + (cfg.doubleStones ? ' on' : '') + '">Dobrar pedras</button>'
+      + '<button type="button" data-a="breed-vip" class="iv-chip' + (cfg.vip ? ' on' : '') + '">VIP</button>'
+      + '<button type="button" data-a="breed-cfg" class="iv-chip">Preços…</button>'
+      + '</div>';
+
+    if (r.error) {
+      h += '<div style="color:var(--er-tx);font-size:12px;margin-bottom:8px">' + esc(r.error) + '</div>';
+    } else {
+      h += '<div style="font-size:12px;line-height:1.55;color:var(--tx2)">'
+        + '<div><b style="color:var(--tx)">' + esc(r.tierLabel) + '</b></div>'
+        + '<div>Breeds: <b style="color:var(--tx)">' + nf2(r.totalBreeds) + '</b> → Q ' + nf2(r.targetQ)
+        + (r.breedsFree > 0 || r.breedsTree > 0
+            ? ' <span style="color:var(--mut)">(' + (r.breedsFree > 0 ? nf2(r.breedsFree) + ' grátis' : '')
+              + (r.breedsFree > 0 && r.breedsTree > 0 ? ' + ' : '')
+              + (r.breedsTree > 0 ? nf2(r.breedsTree) + ' c/ phero' : '') + ')</span>'
+            : '')
+        + '</div>'
+        + '<div>IV esperado: <b style="color:var(--tx)">' + nf2(r.finalIv) + '</b> · chance 192: <b>' + nf2(r.chance192 * 100) + '%</b>'
+        + (r.chance ? ' · +IV/breed ' + r.chance + '%' : ' · sem +IV (pedras simples)') + '</div>'
+        + '<div>Derrotas: ' + nf0(r.totalDefeats) + ' (' + nf0(r.defeatsPer) + '/breed' + (r.isVip ? ', VIP' : '') + ')</div>'
+        + '<div style="margin-top:6px">Ouro do breed: <b style="color:var(--gold)">' + nf0(r.totalGold) + '</b></div>'
+        + '<div>Pedras: ' + esc(r.stonesDetail) + ' · custo ≈ <b style="color:var(--gold)">' + nf0(r.stoneGoldCost) + '</b></div>'
+        + '<div>Ouro total (breed+pedras): <b style="color:var(--gold)">' + nf0(r.goldWithStones) + '</b> · R$ ' + nf2(r.costGoldRmt) + '</div>';
+      if (r.totalPhero > 0) {
+        h += '<div style="margin-top:6px">Feromônios: <b>' + nf0(r.totalPhero) + '</b></div>'
+          + '<div style="padding-left:8px;color:var(--mut)">• RMT: R$ ' + nf2(r.pheroCostRmt) + ' (' + nf0(r.totalPhero) + ' × R$ ' + nf2(r.cfg.pheroRmt) + ')</div>'
+          + '<div style="padding-left:8px;color:var(--mut)">• Ouro: ' + nf0(r.pheroViaGold) + ' → R$ ' + nf2(r.pheroCostGoldRmt) + '</div>'
+          + '<div style="padding-left:8px;color:var(--mut)">• Diamante: ' + nf2(r.pheroViaDia) + ' 💎 → R$ ' + nf2(r.pheroCostDiaRmt) + '</div>';
+        const rank = [
+          [r.pheroCostGoldRmt, 'Ouro'],
+          [r.pheroCostDiaRmt, 'Diamante'],
+          [r.pheroCostRmt, 'RMT']
+        ].sort((a, b) => a[0] - b[0]);
+        h += '<div style="margin-top:4px">Mais barato phero: <b style="color:var(--ok-tx)">' + rank[0][1] + ' (R$ ' + nf2(rank[0][0]) + ')</b></div>';
+      }
+      h += '<div style="margin-top:6px">Custo total estimado: <b style="color:var(--tx)">R$ ' + nf2(r.totalRmt) + '</b> (ouro+phero RMT)</div>';
+      h += '</div>';
+    }
+
+    h += '<div id="ivBreedCfg" style="display:none;margin-top:12px;padding:10px;border:1px solid var(--bd2);border-radius:8px;background:var(--sf2);font-size:12px">'
+      + '<div style="font-weight:600;margin-bottom:8px">Preços editáveis</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
+      + '<label>Phero R$ <input data-bc="pheroRmt" type="number" step="0.01" min="0" value="' + cfg.pheroRmt + '" style="width:100%;padding:4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>'
+      + '<label>Phero ouro <input data-bc="pheroGold" type="number" step="1000" min="0" value="' + cfg.pheroGold + '" style="width:100%;padding:4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>'
+      + '<label>Phero 💎 <input data-bc="pheroDia" type="number" step="0.1" min="0" value="' + cfg.pheroDia + '" style="width:100%;padding:4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>'
+      + '<label>Ouro R$/1M <input data-bc="goldRmtPerM" type="number" step="0.01" min="0" value="' + cfg.goldRmtPerM + '" style="width:100%;padding:4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>'
+      + '<label>💎 R$ <input data-bc="diaRmt" type="number" step="0.01" min="0" value="' + cfg.diaRmt + '" style="width:100%;padding:4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>'
+      + '</div>'
+      + '<div style="font-weight:600;margin:10px 0 6px">Pedras (ouro NPC)</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:160px;overflow:auto">';
+    Object.keys(cfg.stones || {}).sort().forEach(name => {
+      h += '<label style="display:flex;align-items:center;gap:4px;font-size:11px">' + esc(name)
+        + '<input data-bs="' + esc(name) + '" type="number" min="0" step="1000" value="' + (+cfg.stones[name] || 0) + '" style="width:72px;padding:2px 4px;border-radius:4px;border:1px solid var(--bd2);background:var(--in);color:var(--tx)"></label>';
+    });
+    h += '</div><button type="button" data-a="breed-save" style="margin-top:8px">Salvar preços</button></div>';
+    h += '</div>';
+    return h;
+  }
+
   function ivAnaliseHtml(d, c) {
     const M = window.PokeGridIvMath;
     let h = '';
@@ -7178,7 +7511,7 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     const d = ivDados, ae = document.activeElement, foco = ae && ae.id && ivEl.contains(ae) ? ae.id : '', c = d ? ivCalc(d, ivEd) : null;
     if (d && !Object.keys(basesByName).length) carregaHunts(); // catálogo ainda não veio: pede (tem trava de 60 s); quando chega, o carregaHunts redesenha o card
     const corpo = ivAba === 'hist' ? ivHistHtml() : ivAba === 'comparar' ? ivCompararHtml(d, c) : !d ? ivVazioHtml()
-      : ivAba === 'analise' ? ivAnaliseHtml(d, c) : ivAba === 'golpes' ? ivGolpesHtml(d, c) : ivLeitorHtml(d, c);
+      : ivAba === 'analise' ? ivAnaliseHtml(d, c) : ivAba === 'golpes' ? ivGolpesHtml(d, c) : ivAba === 'breed' ? ivBreedHtml(d, c) : ivLeitorHtml(d, c);
     ivEl.innerHTML = ivCabeca(d, c) + ivAbasHtml() + '<div class="iv-body">' + corpo
       + (d ? '<div class="iv-foot"><button data-a="copia" data-v="txt">' + rotuloHtml('copiar', t('ivcCopyTxt')) + '</button><button data-a="copia" data-v="json">' + rotuloHtml('json', t('ivcCopyJson')) + '</button></div>' : '') + '</div>';
     ivPosiciona();
@@ -7307,6 +7640,32 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     if (!b) return;
     const a = b.dataset.a, v = b.dataset.v;
     if (a === 'copia') return ivCopia(v, b);
+    if (a === 'breed-dbl') {
+      const cfg = breedCfgLoad(); cfg.doubleStones = !cfg.doubleStones; breedCfgSave(cfg); ivRender(); return;
+    }
+    if (a === 'breed-vip') {
+      const cfg = breedCfgLoad(); cfg.vip = !cfg.vip; breedCfgSave(cfg); ivRender(); return;
+    }
+    if (a === 'breed-cfg') {
+      const el = ivEl.querySelector('#ivBreedCfg');
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+      return;
+    }
+    if (a === 'breed-save') {
+      const cfg = breedCfgLoad();
+      ivEl.querySelectorAll('[data-bc]').forEach(inp => {
+        const k = inp.dataset.bc; const n = +inp.value;
+        if (Number.isFinite(n) && n >= 0) cfg[k] = n;
+      });
+      ivEl.querySelectorAll('[data-bs]').forEach(inp => {
+        const n = +inp.value;
+        if (inp.dataset.bs && Number.isFinite(n) && n >= 0) cfg.stones[inp.dataset.bs] = n;
+      });
+      breedCfgSave(cfg);
+      try { pgAviso('Preços de breed salvos', { ico: 'ok' }); } catch (e) {}
+      ivRender();
+      return;
+    }
     if (a === 'sp') return ivAbreEspecie(v);
     if (a === 'aba' && Object.hasOwn(IV_ABAS, v)) ivAba = v;
     else if (a === 'trava' && ivDados) ivTrava = !ivTrava;
@@ -7374,6 +7733,7 @@ lw:!!(window.__loginWatch||window.document?.querySelector('input[autocomplete=on
     try { applyCityAt(); } catch (e) {}
     try { applyOvoAt(); } catch (e) {}
     try { applyAgrupAt(); } catch (e) {}
+    try { applyMoneyAt(); } catch (e) {}
     try { applyFloatEdit(); } catch (e) {}
     try { applyRocketAlert(); } catch (e) {}
     applyStats(); // restaura o painel de resumo se estava aberto
