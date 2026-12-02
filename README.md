@@ -33,18 +33,18 @@ Quatro contas rodando ao mesmo tempo, cada uma no seu quadrante e com sessão se
 
 Você precisa do Node.js instalado uma vez. Depois é rápido.
 
-**1. Instale o Node.js**
+**1. Instale o Node.js**  
 Baixe a versão LTS em [nodejs.org](https://nodejs.org) e instale (é next, next, finish).
 
-**2. Baixe este código**
+**2. Baixe este código**  
 Clique no botão verde **Code** aqui em cima e depois em **Download ZIP**. Extraia a pasta onde quiser. Quem usa Git pode clonar:
 
 ```bash
 git clone https://github.com/soufoka/PokeGrid-source.git
 ```
 
-**3. Abra o app**
-No Windows, dê dois cliques no arquivo **Abrir PokeGrid** (`.bat`) dentro da pasta. Na primeira vez ele instala o necessário numa janela preta e abre o app; nas próximas a janela só pisca e o app abre na hora. Quer um atalho? Botão direito nele, **Enviar para: Área de trabalho (criar atalho)**.
+**3. Abra o app**  
+No Windows, dê dois cliques no arquivo **Abrir PokeGrid** (`.bat`) dentro da pasta. Na primeira vez ele instala o necessário numa janela preta e abre o app; nas próximas a janela só pisca e o app abre na hora. Quer um atalho? Botão direito nele, **Enviar para → Área de trabalho (criar atalho)**.
 
 Também dá pra usar o **iniciar.bat**, mas ele mantém uma janela preta aberta e, se ela for fechada, o app fecha junto.
 
@@ -54,7 +54,7 @@ No macOS ou Linux, abra o terminal na pasta e rode:
 bash iniciar.sh
 ```
 
-Pronto. Entre ou crie uma conta em cada painel e, em "Treinadores", salve o login. Da próxima vez ele entra sozinho.
+Pronto. Entre ou crie uma conta em cada painel e, em **Treinadores**, salve o login. Da próxima vez ele entra sozinho.
 
 ## Documentação
 
@@ -67,78 +67,128 @@ Pronto. Entre ou crie uma conta em cada painel e, em "Treinadores", salve o logi
 
 ## O que ele faz
 
-- Rode de 1 a 4 contas, você escolhe quantos painéis abrir.
+- Rode de 1 a 4 contas; você escolhe quantos painéis abrir.
 - Login automático, mesmo quando a sessão expira no meio do farm.
-- Modo Eco que segura o uso de CPU sem atrapalhar o progresso.
+- **Modo Eco** que limita o desenho do jogo (~15 FPS) sem atrapalhar o farm no servidor.
 - Esconde o chat e o menu de ícones do jogo pra sobrar tela.
-- Avisa quando aparece shiny, uma conta cai, para de farmar ou fica sem suprimento, no Windows e no Discord.
+- Avisa quando aparece shiny, uma conta cai, para de farmar ou fica sem suprimento (Windows e Discord).
+- **Favoritos de hunt** por conta: salva hunts e vai direto sem procurar no mapa.
+- Cards flutuantes no jogo: incubadora, atalhos de Cerulean, agrupador de itens, ouro e diamantes.
+- Calculadora de **IV** com abas (Leitor, Análise, Golpes, Comparar, Histórico, **Breed**).
 - Liga e desliga cada painel, zoom, tela cheia e atalhos de teclado.
 - Bandeja, iniciar junto com o Windows e idioma português, inglês ou espanhol.
 
 ## Segurança
 
-- As senhas são criptografadas pelo `safeStorage` do Electron, que usa a API do sistema (DPAPI no Windows). Nunca saem do PC.
-- Os painéis ficam presos ao domínio do jogo. Link externo abre no seu navegador, e a senha só é digitada na tela de login oficial.
+- As senhas são criptografadas pelo `safeStorage` do Electron (DPAPI no Windows). Nunca saem do PC.
+- Os painéis ficam presos ao domínio do jogo. Link externo abre no seu navegador; a senha só é digitada na tela de login oficial.
 - Câmera, microfone, localização e notificações do jogo ficam bloqueados.
-- O captcha é sempre você que resolve. O app preenche e aperta Entrar quando você marca a caixinha, mas nunca toca no "Confirme que é humano". Burlar detecção de bot não é a proposta.
+- O captcha é sempre você que resolve. O app preenche e aperta Entrar quando você marca a caixinha, mas nunca toca no “Confirme que é humano”.
 
 ## Por dentro
 
-Cada painel é um `<webview>` do Electron com partição própria (`persist:conta1` até `conta4`), e é isso que mantém as contas isoladas e logadas entre aberturas. O que o jogo não oferece, o app injeta em cada painel: o Eco troca o `requestAnimationFrame` por uma versão mais lenta, o login preenche pelo setter nativo do input, e o menu e o chat somem via CSS com um `MutationObserver`. Está tudo em `main.js`, `preload.js` e `index.html`, sem nada escondido.
+Cada painel é um `<webview>` do Electron com partição própria (`persist:conta1` … `conta4`), e é isso que mantém as contas isoladas e logadas entre aberturas. O que o jogo não oferece, o app injeta em cada painel: o Eco limita o `requestAnimationFrame`, o login preenche pelo setter nativo do input, e o menu e o chat somem via CSS com `MutationObserver`.
+
+Arquivos principais:
+
+| Arquivo | Função |
+|---------|--------|
+| `main.js` | Janela Electron, bandeja, backups, alertas |
+| `preload.js` | Ponte segura entre interface e processo principal |
+| `index.html` | Interface, cards flutuantes, favoritos, IV |
+| `src/domain/iv-math.js` | Matemática de IV / atributos / qualidade |
+| `src/domain/breed-math.js` | Calculadora de breeding (custos, pedras, phero) |
+| `src/domain/shiny-tiers.js` | Tier shiny oficial (E–S) por espécie |
+| `src/domain/pokemon-icons.js` | Ícones locais dos Pokémon |
+
+Não há nada escondido: o código está todo na pasta.
 
 ## ✨ Modificações desta versão
 
-### Novas funcionalidades
+### Favoritos de hunt
 
-- **Atalhos Cerulean**
-  - Não duplica mais o atalho ao desligar e ligar.
-  - O menu só fica invisível (não é destruído).
+- Lista **por conta** (identidade da conta, não posição do painel).
+- Menu na estrela do painel + configuração global **☆ Favoritos**.
+- Busca com sugestões ao digitar (menos erro de nome).
+- Ícones de Pokémon (incluindo variantes Outland que compartilham o mesmo sprite).
+- Ao clicar no favorito: abre o mapa (compatível com a **dock em grupos** do jogo), troca a região (Kanto, Outland, Orre, Nightmare, **Johto**…) e clica no marcador da hunt; se falhar, tenta via WebSocket.
 
-- **Incubadora móvel**
-  - Nova opção em **Opções → Tela → Incubadora móvel**.
-  - Mostra/esconde o card dos ovos no jogo.
+### Atalhos de Cerulean (card flutuante)
 
-- **Atalho Breed**
-  - Novo atalho que abre o Breeding.
-  - Lista atual de atalhos: Curar · Depot · Market · Mark · Pescar · Breed · Cidade
+Menu **+ / −** arrastável no mapa (`/play`):
 
-- **Agrupador de itens**
-  - Caixa 32×32 arrastável no mapa.
-  - Clique para abrir/fechar a lista de itens.
-  - Mostra `!` vermelho quando algum item monitorado tem quantidade > 0.
-  - Item minimizado mostra ícone + quantidade.
-  - Clique no item para expandir nome + quantidade.
-  - Só monitora o inventário (não mexe nele).
+**Curar · Depot · Market · Mark · Pescar · Breed · Cidade**
 
-  **Como usar:**
-  - Opções → Tela → Agrupador de itens → ligado
-  - Config. agrupador → adicione os itens desejados
-  - Entre no jogo (`/play`) → a caixa aparece no mapa
+- Liga/desliga em **Opções → Tela → Atalhos de Cerulean** (só fica invisível; não duplica ao religar).
+- Arraste limitado à área da tela.
+- No **Mercado**, atalhos que não existem ficam em vermelho.
+- **Cidade** e **Breed** usam a dock nova do jogo (grupos Mundo / Pokémon).
+- Entra no **modo editor de tamanho** junto com os outros cards.
 
-- **Opções do Agrupador**
-  - **Individual**: cada conta tem sua própria lista de itens (ou lista compartilhada).
-  - **Mostrar todos**: mostra todos os itens ou só os que têm quantidade > 0.
-  - **Direção da lista**: Baixo / Cima / Esquerda / Direita (por conta).
-  - **Add raros**: adiciona de uma vez pedras e itens de evolução raros.
-  - Nome do item abre para o lado correto (evita sair da tela).
+### Incubadora móvel
 
-- **Tamanho dos cards**
-  - Nova opção **Tamanho cards** (P / M / G / GG).
-  - Também tem modo editor visual: arraste o canto do card para redimensionar.
-  - Cada card (Incubadora, Agrupador e Cerulean) guarda seu próprio tamanho.
-  - Opção de resetar o tamanho dos cards.
+- **Opções → Tela → Incubadora móvel**: mostra/esconde o card dos ovos no jogo.
+- Arrastável e redimensionável no editor de tamanho.
 
-- **Alerta de Invasão Rocket**
-  - Nova opção em **Opções → Avisos → Alerta Invasão Rocket**.
-  - Toca sirene nas horas pares (00:00, 02:00, 04:00...).
-  - Também envia notificação no Windows.
-  - Desligado por padrão.
+### Agrupador de itens
 
-### Correções
+Caixa arrastável no mapa para acompanhar quantidades **sem abrir o inventário**.
 
-- Clique nos itens do agrupador não fecha mais a lista inteira.
-- Tamanho dos cards não volta mais automaticamente para o padrão.
-- Várias melhorias de usabilidade e estabilidade dos cards flutuantes.
+- Ícone com `!` quando algum item monitorado tem qty &gt; 0; cinza quando zerado.
+- Clique no baú: abre/fecha a lista; clique no item: expande nome e quantidade.
+- Expansão inteligente (não some fora da tela) e direção configurável (cima / baixo / esquerda / direita).
+
+**Config. agrupador:**
+
+| Opção | Efeito |
+|-------|--------|
+| **Individual** | Lista por conta ou uma lista compartilhada |
+| **Mostrar todos** | Todos os itens ou só os com quantidade &gt; 0 |
+| **Direção** | Para onde a lista abre |
+| **Raros** | Liga/desliga o pacote de pedras e itens de evolução raros |
+
+### Ouro e diamantes
+
+- Card flutuante por conta: **💲 ouro** e **💎 diamantes** lado a lado.
+- **Opções → Tela → Ouro e diamantes**.
+- Arrastável e redimensionável no editor de tamanho.
+- Valores atualizados com o estado da conta.
+
+### Tamanho dos cards
+
+- **Opções → Tela → Editar tamanho dos cards**: arraste o canto azul (estilo janela redimensionável).
+- Cada card (Incubadora, Agrupador, Cerulean, Ouro) guarda o próprio tamanho.
+- Opção de resetar tamanhos.
+
+### Alerta de Invasão Rocket
+
+- **Opções → Avisos → Alerta Invasão Rocket** (desligado por padrão).
+- Sirene nas **horas pares cheias** (00:00, 02:00, 04:00…).
+- Notificação no Windows + áudio `sirene-rocket.mp3`.
+- Prévia da sirene ao ligar a opção.
+
+### Calculadora de IV — aba Breed
+
+Além de Leitor, Análise, Golpes, Comparar e Histórico:
+
+- **Breed**: estima breeds, derrotas, ouro, pedras, feromônios e custo em R$ (RMT / ouro / diamante).
+- Preenche ao passar o mouse no Pokémon (IV, qualidade, tipos, shiny).
+- **Dobrar pedras** e **VIP** com interruptor (padrão: ligados).
+- Preços editáveis de stones, phero e câmbio.
+- Matemática em `src/domain/breed-math.js`; tiers shiny em `src/domain/shiny-tiers.js`.
+- Em qualidade &lt; 1,95: fase grátis até 1,95 e só depois árvore com feromônio.
+
+### Compatibilidade com a dock nova do jogo
+
+O jogo passou a agrupar o menu superior (Pokémon, Mundo, Desafios…). Os atalhos **Cidade**, **Breed** e a abertura do **mapa nos favoritos** abrem o grupo certo e depois a ação — sem depender dos antigos `dock-home` / `dock-map` isolados.
+
+### Correções desta linha
+
+- Favoritos não misturam mais listas entre contas.
+- Agrupador: clique no item não fecha a bandeja inteira; itens zerados em cinza (não transparentes).
+- Tamanho dos cards não “volta sozinho” após alguns segundos.
+- Atalhos Cerulean não duplicam ao desligar/ligar.
+- Aba Breed com rótulo correto e barra de abas com rolagem horizontal.
 
 ## Licença
 
