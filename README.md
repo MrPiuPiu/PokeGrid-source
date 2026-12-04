@@ -73,7 +73,7 @@ Pronto. Entre ou crie uma conta em cada painel e, em **Treinadores**, salve o lo
 - Esconde o chat e o menu de ícones do jogo pra sobrar tela.
 - Avisa quando aparece shiny, uma conta cai, para de farmar ou fica sem suprimento (Windows e Discord).
 - **Favoritos de hunt** por conta: salva hunts e vai direto sem procurar no mapa.
-- Cards flutuantes no jogo: incubadora, atalhos de Cerulean, agrupador de itens, ouro e diamantes.
+- Cards flutuantes no jogo: incubadora, atalhos de Cerulean (editáveis), agrupador de itens, ouro e diamantes.
 - Calculadora de **IV** com abas (Leitor, Análise, Golpes, Comparar, Histórico, **Breed**).
 - Liga e desliga cada painel, zoom, tela cheia e atalhos de teclado.
 - Bandeja, iniciar junto com o Windows e idioma português, inglês ou espanhol.
@@ -117,13 +117,27 @@ Não há nada escondido: o código está todo na pasta.
 
 Menu **+ / −** arrastável no mapa (`/play`):
 
-**Curar · Depot · Market · Mark · Pescar · Breed · Cidade**
+**Curar · Depot · Market · Mark · Pescar · Breed · Cidade** (padrão)
 
 - Liga/desliga em **Opções → Tela → Atalhos de Cerulean** (só fica invisível; não duplica ao religar).
 - Arraste limitado à área da tela.
 - No **Mercado**, atalhos que não existem ficam em vermelho.
 - **Cidade** e **Breed** usam a dock nova do jogo (grupos Mundo / Pokémon).
 - Entra no **modo editor de tamanho** junto com os outros cards.
+
+**✨ Novo na v1.1.0 — Editar atalhos de Cerulean**
+
+Agora é possível personalizar quais atalhos aparecem no card e em qual ordem:
+
+- **Opções → Tela → Editar atalhos Cerulean** (ao lado de Atalhos Cerulean).
+- Lista **Disponíveis** (NPCs + itens da dock em grupos) e **No card** (ordem atual).
+- `+` adiciona · `×` remove · `↑/↓` ordena.
+- **Salvar** grava e atualiza o card em todos os painéis.
+- **Restaurar padrão** volta para: Curar, Depot, Market, Mark, Pescar, Breed, Cidade.
+
+Exemplos que dá para colocar no card: Mapa, Inventário, Missões, Pokédex, Pokémon, Bosses, Ginásios, Dungeons, PvP, Daily, Guild, Trade, Mail, Config, Analyzer, etc.
+
+Por baixo: preferência salva em `localStorage` (`cityShortcuts`). Ações de NPC (Curar, Depot…) continuam clicando no jogo; ações da dock abrem o grupo certo e depois o item (compatível com a dock nova).
 
 ### Incubadora móvel
 
@@ -134,7 +148,7 @@ Menu **+ / −** arrastável no mapa (`/play`):
 
 Caixa arrastável no mapa para acompanhar quantidades **sem abrir o inventário**.
 
-- Ícone com `!` quando algum item monitorado tem qty &gt; 0; cinza quando zerado.
+- Ícone com `!` quando algum item monitorado tem qty > 0; cinza quando zerado.
 - Clique no baú: abre/fecha a lista; clique no item: expande nome e quantidade.
 - Expansão inteligente (não some fora da tela) e direção configurável (cima / baixo / esquerda / direita).
 
@@ -143,7 +157,7 @@ Caixa arrastável no mapa para acompanhar quantidades **sem abrir o inventário*
 | Opção | Efeito |
 |-------|--------|
 | **Individual** | Lista por conta ou uma lista compartilhada |
-| **Mostrar todos** | Todos os itens ou só os com quantidade &gt; 0 |
+| **Mostrar todos** | Todos os itens ou só os com quantidade > 0 |
 | **Direção** | Para onde a lista abre |
 | **Raros** | Liga/desliga o pacote de pedras e itens de evolução raros |
 
@@ -176,7 +190,7 @@ Além de Leitor, Análise, Golpes, Comparar e Histórico:
 - **Dobrar pedras** e **VIP** com interruptor (padrão: ligados).
 - Preços editáveis de stones, phero e câmbio.
 - Matemática em `src/domain/breed-math.js`; tiers shiny em `src/domain/shiny-tiers.js`.
-- Em qualidade &lt; 1,95: fase grátis até 1,95 e só depois árvore com feromônio.
+- Em qualidade < 1,95: fase grátis até 1,95 e só depois árvore com feromônio.
 
 ### Compatibilidade com a dock nova do jogo
 

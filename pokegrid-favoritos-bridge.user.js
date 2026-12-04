@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PokeGrid Favoritos Bridge
 // @namespace    pokegrid-favoritos
-// @version      1.0.0
-// @description  Expõe slug/nome/mapa da hunt atual e catálogo completo para o PokeGrid favoritar e viajar com precisão (via WebSocket enter-hunt).
+// @version      1.1.0
+// @description  Expõe slug/nome/mapa da hunt atual e catálogo completo para o PokeGrid favoritar e viajar com precisão (via WebSocket enter-hunt). Compatível com a dock em grupos (Mundo → Mapa).
 // @author       PokeGrid
 // @match        https://poke.idleworld.online/*
 // @grant        none
@@ -57,12 +57,85 @@
     });
   }
 
-  /** Abre o mapa, percorre abas e monta o catálogo completo. */
-  function buildCatalog() {
+  function mapIsOpen() {
+    return !!(document.querySelector('.map-areas') || document.querySelector('.map-inner') || document.querySelector('.hunt-marker'));
+  }
+
+  /**
+   * Abre o mapa: dock antiga (data-guide=dock-map) OU dock nova em grupos
+   * (#dock-group-journey / data-dock-group=journey → ação map).
+   */
+  function openMap() {
     return new Promise((resolve) => {
-      const dock = document.querySelector('.dock-btn[data-guide="dock-map"]');
-      const wasOpen = !!(document.querySelector('.map-areas') || document.querySelector('.map-inner'));
-      if (dock && !wasOpen) dock.click();
+      if (mapIsOpen()) {
+        resolve(true);
+        return;
+      }
+      // 1) botão direto (legado ou já expandido)
+      let btn =
+        document.querySelector('.dock-btn[data-guide="dock-map"]') ||
+        document.querySelector('[data-guide="dock-map"]') ||
+        document.querySelector('[data-dock-action="map"]') ||
+        document.querySelector('button[data-action="map"]');
+      if (btn) {
+        btn.click();
+        setTimeout(() => resolve(mapIsOpen()), 220);
+        return;
+      }
+      // 2) grupo Mundo (journey)
+      const journey =
+        document.querySelector('#dock-group-journey') ||
+        document.querySelector('[data-dock-group="journey"]');
+      if (journey) {
+        if (journey.getAttribute('aria-expanded') !== 'true') {
+          journey.click();
+        }
+        setTimeout(() => {
+          btn =
+            document.querySelector('[data-dock-action="map"]') ||
+            document.querySelector('[data-guide="dock-map"]') ||
+            document.querySelector('button[data-action="map"]');
+          if (btn) {
+            btn.click();
+            setTimeout(() => resolve(mapIsOpen()), 220);
+            return;
+          }
+          // fallback por texto "Mapa"
+          for (const el of document.querySelectorAll('button, [role="button"], a')) {
+            const tx = ((el.textContent || '') + ' ' + (el.getAttribute('title') || '')).trim();
+            if (/^mapa$/i.test(tx) || /^map$/i.test(tx)) {
+              el.click();
+              setTimeout(() => resolve(mapIsOpen()), 220);
+              return;
+            }
+          }
+          resolve(mapIsOpen());
+        }, 220);
+        return;
+      }
+      resolve(false);
+    });
+  }
+
+  function closeMapIfNeeded(wasOpen) {
+    if (wasOpen) return;
+    // tenta fechar pelo mesmo botão de mapa / grupo
+    const btn =
+      document.querySelector('.dock-btn[data-guide="dock-map"]') ||
+      document.querySelector('[data-dock-action="map"]') ||
+      document.querySelector('#dock-group-journey, [data-dock-group="journey"]');
+    if (btn && mapIsOpen()) {
+      try {
+        btn.click();
+      } catch (_) {}
+    }
+  }
+
+  /** Abre o mapa, percorre abas (incl. Johto) e monta o catálogo completo. */
+  function buildCatalog() {
+    return new Promise(async (resolve) => {
+      const wasOpen = mapIsOpen();
+      await openMap();
 
       let plateIdx = 0;
       let rounds = 0;
@@ -75,18 +148,18 @@
         if (plateIdx < plates.length) {
           const p = plates[plateIdx++];
           if (!p.classList.contains('on')) p.click();
-          setTimeout(step, 160);
+          setTimeout(step, 180);
           return;
         }
         if (++rounds < 2) {
           plateIdx = 0;
-          setTimeout(step, 200);
+          setTimeout(step, 220);
           return;
         }
-        if (!wasOpen && dock) setTimeout(() => dock.click(), 80);
+        closeMapIfNeeded(wasOpen);
         resolve(catalog.slice());
       };
-      setTimeout(step, 150);
+      setTimeout(step, 200);
     });
   }
 
@@ -166,26 +239,6 @@
   window.WebSocket.prototype = NativeWS.prototype;
   Object.assign(window.WebSocket, NativeWS);
 
-  // Observa cliques no mapa (quando o jogador viaja manualmente)
-  document.addEventListener(
-    'click',
-    (e) => {
-      const marker = e.target.closest && e.target.closest('.hunt-marker');
-      if (!marker) return;
-      const slug = (marker.dataset.guide || '').replace(/^hunt-/, '');
-      const name = (marker.querySelector('.hunt-name')?.textContent || '').trim();
-      const map = (
-        marker.closest('.map-inner')?.querySelector('.map-img')?.alt || ''
-      ).replace(/^Mapa · /, '');
-      if (slug) {
-        upsert({ slug, name, map });
-        setCurrent(slug, name);
-      }
-    },
-    true
-  );
-
-  // Re-scan quando o mapa abre / troca de aba
   const mo = new MutationObserver(() => {
     if (document.querySelector('.hunt-marker')) scanMapOnce();
   });
@@ -202,44 +255,63 @@
     if (!hit || !hit.slug) return false;
     const sock = getSocket();
     if (sock && sock.readyState === 1) {
-      sock.send(JSON.stringify({ type: 'enter-hunt', slug: hit.slug, resume: false }));
+      try {
+        sock.send(JSON.stringify({ type: 'leave-hunt' }));
+      } catch (_) {}
+      setTimeout(() => {
+        try {
+          sock.send(JSON.stringify({ type: 'enter-hunt', slug: hit.slug, resume: false }));
+        } catch (_) {}
+      }, 120);
       setCurrent(hit.slug, hit.name);
       return true;
     }
-    // fallback: clicar no marker
-    const dock = document.querySelector('.dock-btn[data-guide="dock-map"]');
-    if (dock) dock.click();
-    let plateIdx = 0;
-    const tryClick = () => {
-      const b =
-        document.querySelector('.hunt-marker[data-guide="hunt-' + hit.slug + '"]') ||
-        [...document.querySelectorAll('.hunt-marker')].find(
-          (x) =>
-            String(x.querySelector('.hunt-name')?.textContent || '')
-              .trim()
-              .toLowerCase() === String(hit.name || '').toLowerCase()
+    // fallback: abrir mapa (dock nova/antiga) e clicar no marker
+    openMap().then(() => {
+      let plateIdx = 0;
+      const tryClick = () => {
+        const b =
+          document.querySelector('.hunt-marker[data-guide="hunt-' + hit.slug + '"]') ||
+          [...document.querySelectorAll('.hunt-marker')].find(
+            (x) =>
+              String(x.querySelector('.hunt-name')?.textContent || '')
+                .trim()
+                .toLowerCase() === String(hit.name || '').toLowerCase()
+          );
+        if (b) {
+          b.click();
+          return true;
+        }
+        // preferir aba do mapa conhecida
+        if (hit.map) {
+          const img = document.querySelector(
+            'button.map-plate img[src*="' + String(hit.map).toLowerCase() + '"]'
+          );
+          const plate = img && img.closest('button');
+          if (plate && !plate.classList.contains('locked') && !plate.classList.contains('on')) {
+            plate.click();
+            setTimeout(tryClick, 200);
+            return false;
+          }
+        }
+        const plates = [...document.querySelectorAll('.map-plate')].filter(
+          (p) => !p.classList.contains('locked')
         );
-      if (b) {
-        b.click();
-        return true;
-      }
-      const plates = [...document.querySelectorAll('.map-plate')].filter(
-        (p) => !p.classList.contains('locked')
-      );
-      if (plateIdx < plates.length) {
-        const p = plates[plateIdx++];
-        if (!p.classList.contains('on')) p.click();
-        setTimeout(tryClick, 180);
+        if (plateIdx < plates.length) {
+          const p = plates[plateIdx++];
+          if (!p.classList.contains('on')) p.click();
+          setTimeout(tryClick, 180);
+          return false;
+        }
         return false;
-      }
-      return false;
-    };
-    setTimeout(tryClick, 150);
+      };
+      setTimeout(tryClick, 180);
+    });
     return true;
   }
 
   window.__POKEGRID_FAV__ = {
-    version: '1.0.0',
+    version: '1.1.0',
     get catalog() {
       return catalog.slice();
     },
@@ -252,15 +324,14 @@
     resolve,
     go,
     buildCatalog,
+    openMap,
     refresh: scanMapOnce,
   };
 
-  // Primeira varredura leve (se o mapa já estiver no DOM)
   setTimeout(scanMapOnce, 800);
-  // Tenta montar catálogo completo uma vez após login
   setTimeout(() => {
     if (location.pathname.indexOf('/play') >= 0) buildCatalog().catch(() => {});
   }, 4000);
 
-  console.info('[PokeGrid Favoritos] bridge v1.0.0 ativo — window.__POKEGRID_FAV__');
+  console.info('[PokeGrid Favoritos] bridge v1.1.0 ativo — window.__POKEGRID_FAV__ (dock grupos + Johto)');
 })();
