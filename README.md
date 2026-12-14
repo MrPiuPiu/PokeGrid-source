@@ -196,6 +196,66 @@ Além de Leitor, Análise, Golpes, Comparar e Histórico:
 
 O jogo passou a agrupar o menu superior (Pokémon, Mundo, Desafios…). Os atalhos **Cidade**, **Breed** e a abertura do **mapa nos favoritos** abrem o grupo certo e depois a ação — sem depender dos antigos `dock-home` / `dock-map` isolados.
 
+### ✨ Novo na v1.2.0 — Controles, Diário e melhorias no Breed
+
+#### Ligar/desligar conta pela bolinha
+
+Na barra do painel, clique na bolinha colorida ao lado do nome da conta:
+
+- **Clique:** desliga a conta (a bolinha fica apagada e o WebView fica em branco).
+- **Clique novamente:** liga a conta (a cor volta e o jogo é recarregado).
+
+#### Diário em Ferramentas
+
+Acesse **Opções → Ferramentas → Diário** para abrir o Diary em todos os painéis ligados.
+
+Compatível com:
+
+- Dock antiga (`dock-diary`).
+- Dock em grupos (`data-dock-action="diary"`).
+- Fallback para **Daily**.
+
+Contas desligadas (bolinha apagada) são ignoradas.
+
+#### Breed — resultado redesenhado
+
+O resultado da simulação agora é organizado em seções:
+
+- **BREEDING:** espécie, VIP, tier e teto.
+- **CONFIGURAÇÃO:** IV, qualidade, alvo e pedras dobradas.
+- **RESULTADOS:** breeds, derrotas, IV médio e chance de 192.
+- **CUSTOS:** ouro (breed + pedras), pedras, feromônios e RMT separado.
+- **DISTRIBUIÇÃO DE IV:** ganho, chance e cenário (**MODA ★**).
+
+#### Copiar texto / JSON na aba Breed
+
+Na aba **Breed**, agora há duas opções de cópia:
+
+- **Copiar texto:** gera um relatório no formato usado pelo seu script.
+- **Copiar JSON:** gera um objeto com breeds, custos, RMT e distribuição.
+
+Nas outras abas, a cópia continua funcionando como antes, com os dados do Pokémon.
+
+#### Agrupador — catálogo fora do HTML
+
+O catálogo de itens foi separado do `index.html` e movido para um arquivo próprio. Assim, é possível atualizar a lista sem precisar alterar o HTML ou a lógica do agrupador.
+
+| Arquivo | Função |
+|---------|--------|
+| `src/domain/agrupador-items.js` | Catálogo com 874 itens (aproximadamente 100 KiB) |
+
+Quando o jogo adicionar itens, atualize apenas o `agrupador-items.js` ou regenere o arquivo a partir de um novo `itens.json`.
+
+#### Correções da v1.2.0
+
+- **Limpar jogo × Hunt Analyzer:** o CSS de Limpar jogo escondia o Hunt Analyzer (`opacity: 0`, visível apenas ao passar o mouse). Agora o Analyzer permanece visível mesmo com Limpar jogo ligado. A dock, o HUD da conta e o auto-helper continuam escondidos até o hover.
+- **Botão Hunt (dock nova):** agora tenta localizar `data-dock-action="analyzer"`, abre o grupo **Mundo** quando necessário e usa como fallback os textos **Hunt Analyzer / Analyzer / Analisador**. Também continua fechando o Analyzer se a janela já estiver aberta.
+- **Compatibilidade geral com a dock nova:** favoritos, mapa, Cidade, Breed, Hunt Analyzer e Diário abrem o grupo correto e depois a ação, sem depender dos antigos `dock-home` / `dock-map` isolados.
+
+
+**Importante:** sem o `src/domain/agrupador-items.js` na pasta correta, o agrupador deixa de funcionar.
+
+
 ### Correções desta linha
 
 - Favoritos não misturam mais listas entre contas.
